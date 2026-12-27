@@ -100,6 +100,7 @@
     "@eslint/js": "^10.0.1",
     "@fictjs/compiler": "^0.39.0",
     "@fictjs/runtime": "^0.39.0",
+    "@fictjs/ssr": "^0.39.0",
     "@fictjs/vite-plugin": "^0.39.0",
     "@types/node": "^25.2.2",
     "@vitest/coverage-v8": "^4.1.12",

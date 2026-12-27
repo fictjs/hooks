@@ -14,6 +14,7 @@ function useMount(callback: () => void | (() => void)): void;
 
 - If the callback returns a cleanup function, it runs when the root is disposed.
 - If called outside a root, callback executes immediately.
+- Fict 0.39 also mounts a root during server rendering. `renderToString` runs the callback and its cleanup before returning the HTML. Guard browser-only work inside the callback, for example with `if (typeof window === 'undefined') return;`.
 
 ## Example
 
