@@ -26,7 +26,13 @@
     }
   },
   "fict": {
-    "metadata": "./dist/index.fict.meta.json"
+    "metadata": "./dist/index.fict.meta.json",
+    "exportsV2": {
+      ".": "./dist/index.fict.meta.v2.json"
+    },
+    "exportsV3": {
+      ".": "./dist/index.fict.meta.v3.json"
+    }
   },
   "files": [
     "dist",
@@ -51,7 +57,7 @@
   },
   "scripts": {
     "release:prepare": "node scripts/prepare-release.mjs",
-    "build": "tsdown && node scripts/finalize-package-metadata.mjs && rimraf dist/fict.manifest.json",
+    "build": "tsdown && rimraf dist/fict.manifest.json",
     "dev": "tsdown --watch",
     "demo:dev": "vite playground",
     "demo:build": "vite build playground",
@@ -92,12 +98,14 @@
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.4",
     "@eslint/js": "^10.0.1",
+    "@fictjs/compiler": "^0.39.0",
     "@fictjs/runtime": "^0.39.0",
-    "@fictjs/vite-plugin": "^0.33.0",
+    "@fictjs/vite-plugin": "^0.39.0",
     "@types/node": "^25.2.2",
     "@vitest/coverage-v8": "^4.1.12",
     "commitizen": "^4.3.1",
     "eslint": "^10.17.0",
+    "fict": "^0.39.0",
     "husky": "^9.1.7",
     "jsdom": "^28.0.0",
     "lint-staged": "^16.2.7",

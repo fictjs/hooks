@@ -1,163 +1,118 @@
-// @vitest-environment node
-
+import { resolvePackageModuleMetadata } from '@fictjs/compiler/graph-host';
+import { execFileSync } from 'node:child_process';
 import {
   copyFileSync,
-  existsSync,
+  cpSync,
   mkdirSync,
   mkdtempSync,
-  readFileSync,
+  realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync
 } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
-interface TransformResultLike {
-  code: string;
-}
+const consumerSource = `
+  import { render } from 'fict';
+  import { useCounter, usePrevious, useStorage, useTitle, useVirtualList, useMount, useUnmount } from '@fictjs/hooks';
 
-type TransformHandler = (
-  this: {
-    error: (payload: unknown) => never;
-    warn: (payload: unknown) => void;
-    emitFile: (payload: unknown) => void;
-  },
-  code: string,
-  id: string
-) => Promise<TransformResultLike | null>;
+  function App() {
+    const { count: n, inc } = useCounter(1);
+    const previous = usePrevious(() => n());
+    const storage = useStorage('compiler-chain', 10, { window: null });
+    const rows = useVirtualList([0, 1, 2, 3], { itemHeight: 10, containerHeight: 20, overscan: 0 });
+    const page = useTitle(() => 'item ' + n(), { restoreOnUnmount: true });
+    useMount(() => { document.body.dataset.mounted = document.querySelector('button')?.textContent; });
+    useUnmount(() => { delete document.body.dataset.mounted; });
 
-interface FictPluginLike {
-  configResolved?: (config: unknown) => void;
-  transform?: TransformHandler | { handler: TransformHandler };
-}
-
-interface FictPluginFactory {
-  (options?: Record<string, unknown>): FictPluginLike;
-}
-
-async function loadFictPluginFactory(): Promise<FictPluginFactory> {
-  const pluginModule = (await import('@fictjs/vite-plugin')) as {
-    default?: FictPluginFactory;
-  };
-  if (!pluginModule.default) {
-    throw new Error('Failed to load @fictjs/vite-plugin default export');
-  }
-  return pluginModule.default;
-}
-
-async function runTransform(plugin: FictPluginLike, source: string, id: string) {
-  const transform = plugin.transform;
-  const context = {
-    error(payload: unknown): never {
-      const message =
-        typeof payload === 'string'
-          ? payload
-          : JSON.stringify(payload, null, 2) || 'transform error';
-      throw new Error(message);
-    },
-    warn() {},
-    emitFile() {}
-  };
-
-  if (typeof transform === 'function') {
-    return transform.call(context, source, id);
+    return (
+      <section>
+        <button onClick={() => { inc(); storage.set(20); rows.scrollTo(2); }}>{n}</button>
+        <span>{previous ?? '-'}</span>
+        <i>{storage.value}</i>
+        <b>{rows.scrollTop}:{rows.list[0].data}:{rows.totalHeight}</b>
+        <em>{page.title}</em>
+      </section>
+    );
   }
 
-  if (transform && typeof transform.handler === 'function') {
-    return transform.handler.call(context, source, id);
+  export function mount(element: HTMLElement) {
+    return render(() => <App />, element);
   }
+`;
 
-  throw new Error('transform hook is unavailable');
+const tempRoots: string[] = [];
+function createConsumer() {
+  const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'fict-hooks-consumer-')));
+  tempRoots.push(root);
+  const modules = path.join(root, 'node_modules');
+  const pkg = path.join(modules, '@fictjs/hooks');
+  mkdirSync(pkg, { recursive: true });
+  copyFileSync('package.json', path.join(pkg, 'package.json'));
+  cpSync('dist', path.join(pkg, 'dist'), { recursive: true });
+  for (const name of ['fict', '@fictjs/runtime']) {
+    symlinkSync(
+      realpathSync(path.join('node_modules', name)),
+      path.join(modules, name),
+      'junction'
+    );
+  }
+  const entry = path.join(root, 'App.tsx');
+  writeFileSync(entry, consumerSource);
+  return { root, entry };
 }
+
+afterEach(() => {
+  for (const root of tempRoots.splice(0)) {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 describe('compiler chain integration', () => {
-  it('keeps reactive accessors across real @fictjs/hooks package metadata imports', async () => {
-    const fict = await loadFictPluginFactory();
-    const plugin = fict({
-      dev: true,
-      include: ['**/*.ts', '**/*.tsx'],
-      useTypeScriptProject: false
-    });
+  it('selects the audited schema 3 mapping at a package boundary', () => {
+    const { entry } = createConsumer();
+    const metadata = resolvePackageModuleMetadata('@fictjs/hooks', entry);
+    expect(metadata?.version).toBe(3);
+    expect(metadata?.hooks?.useCounter?.objectProps?.count).toBe('signal');
+    expect(metadata?.hooks?.usePermission?.objectProps?.query).toBe('reader');
+    expect(metadata?.hooks?.useWebSocket?.objectProps?.open).toBe('reader');
 
-    const tempRoot = mkdtempSync(path.join(tmpdir(), 'fict-hooks-compiler-chain-'));
-    const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-    const packageJsonPath = path.join(repoRoot, 'package.json');
-    const distIndexPath = path.join(repoRoot, 'dist/index.js');
-    const distMetadataPath = path.join(repoRoot, 'dist/index.fict.meta.json');
-    const hooksPackageDir = path.join(tempRoot, 'node_modules/@fictjs/hooks');
-    const hooksDistDir = path.join(hooksPackageDir, 'dist');
-    const appEntry = path.join(tempRoot, 'App.tsx');
-
-    if (!existsSync(distIndexPath) || !existsSync(distMetadataPath)) {
-      throw new Error('compiler-chain integration requires pnpm build before vitest');
-    }
-
-    mkdirSync(hooksDistDir, { recursive: true });
-
-    const packageJson = JSON.parse(readFileSync(packageJsonPath, 'utf8')) as {
-      name: string;
-      version: string;
-      type: string;
-      exports: unknown;
-      fict: unknown;
-    };
-    const appSource = `
-      import { useCounter, usePrevious, useStorage, useVirtualList } from '@fictjs/hooks';
-
-      export function App() {
-        const counter = useCounter();
-        const previous = usePrevious(counter.count);
-        const storage = useStorage('compiler-chain', 1, { window: null });
-        const virtualList = useVirtualList([1, 2, 3], {
-          itemHeight: 20,
-          containerHeight: 40
-        });
-
-        return <div>{counter.count}{previous}{storage.value}{virtualList.list.length}{virtualList.totalHeight}</div>;
-      }
-    `;
-
-    writeFileSync(
-      path.join(hooksPackageDir, 'package.json'),
-      JSON.stringify({
-        name: packageJson.name,
-        version: packageJson.version,
-        type: packageJson.type,
-        exports: packageJson.exports,
-        fict: packageJson.fict
-      }),
-      'utf8'
+    rmSync(
+      path.join(path.dirname(entry), 'node_modules/@fictjs/hooks/dist/index.fict.meta.v3.json')
     );
-    copyFileSync(distIndexPath, path.join(hooksDistDir, 'index.js'));
-    copyFileSync(distMetadataPath, path.join(hooksDistDir, 'index.fict.meta.json'));
-    writeFileSync(appEntry, appSource, 'utf8');
+    expect(resolvePackageModuleMetadata('@fictjs/hooks', entry)).toBeUndefined();
+  });
 
-    plugin.configResolved?.({
-      command: 'build',
-      mode: 'test',
-      root: tempRoot,
-      base: '/',
-      build: { ssr: false },
-      resolve: {
-        alias: []
-      },
-      logger: {
-        info() {}
-      }
-    });
-
+  it('updates the compiled DOM across the built package boundary and releases its owner', async () => {
+    const { root, entry } = createConsumer();
+    execFileSync(process.execPath, ['test/fixtures/build-consumer.mjs', entry]);
+    const { mount }: { mount: (host: HTMLElement) => () => void } = createRequire(import.meta.url)(
+      path.join(root, 'dist/app.mjs')
+    );
+    const el = document.createElement('div');
+    document.body.append(el);
+    document.title = 'before';
+    const dispose = mount(el);
     try {
-      const appResult = await runTransform(plugin, appSource, appEntry);
-      expect(appResult).not.toBeNull();
-      expect(appResult?.code).toMatch(/counter\.count\(\)/);
-      expect(appResult?.code).toMatch(/previous\(\)/);
-      expect(appResult?.code).toMatch(/storage\.value\(\)/);
-      expect(appResult?.code).toMatch(/virtualList\.list\(\)\.length/);
-      expect(appResult?.code).toMatch(/virtualList\.totalHeight\(\)/);
+      const read = () =>
+        Array.from(el.querySelectorAll('button,span,i,b,em'), (e) => e.textContent);
+      expect(read()).toEqual(['1', '-', '10', '0:0:40', 'item 1']);
+      expect(document.body.dataset.mounted).toBe('1');
+      el.querySelector('button')!.click();
+      await Promise.resolve();
+      expect(read()).toEqual(['2', '1', '20', '20:2:40', 'item 2']);
+      expect(document.title).toBe('item 2');
+      el.querySelector('button')!.click();
+      await Promise.resolve();
+      expect(read()).toEqual(['3', '2', '20', '20:2:40', 'item 3']);
     } finally {
-      rmSync(tempRoot, { recursive: true, force: true });
+      dispose();
+      el.remove();
     }
+    expect(document.body.dataset.mounted).toBeUndefined();
+    expect(document.title).toBe('before');
   });
 });

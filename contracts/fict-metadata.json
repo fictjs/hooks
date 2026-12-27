@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 3,
   "exports": {},
   "hooks": {
     "useAsyncState": {
@@ -174,7 +174,8 @@
     "usePermission": {
       "objectProps": {
         "state": "signal",
-        "isSupported": "signal"
+        "isSupported": "signal",
+        "query": "reader"
       }
     },
     "useGeolocation": {
@@ -212,7 +213,9 @@
         "error": "signal",
         "status": "signal",
         "isSupported": "signal",
-        "reconnectCount": "signal"
+        "reconnectCount": "signal",
+        "open": "reader",
+        "reconnect": "reader"
       }
     },
     "useWindowSize": {

@@ -1,5 +1,10 @@
 /* global console, process */
 
+import {
+  parseModuleReactiveMetadata,
+  serializeCompatibleMetadata
+} from '@fictjs/compiler/graph-host';
+import { deepStrictEqual } from 'node:assert';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -29,47 +34,6 @@ function walkFiles(directory) {
     }
   }
   return result;
-}
-
-const reactiveKinds = new Set(['signal', 'memo', 'store', 'effect']);
-
-function assertHookMetadataMatches(hookName, expected, actual) {
-  if (expected.directAccessor) {
-    if (actual?.directAccessor !== expected.directAccessor) {
-      fail(
-        `metadata mismatch for ${hookName}.directAccessor: expected ${expected.directAccessor}, got ${actual?.directAccessor}`
-      );
-    }
-    if (actual.objectProps) {
-      fail(`metadata mismatch for ${hookName}: expected direct accessor, got object props`);
-    }
-    return;
-  }
-
-  const expectedProps = expected.objectProps ?? {};
-  const actualProps = actual?.objectProps ?? {};
-  const expectedNames = Object.keys(expectedProps);
-  const actualNames = Object.keys(actualProps);
-  const missing = expectedNames.filter((name) => !(name in actualProps)).sort();
-  const unexpected = actualNames.filter((name) => !(name in expectedProps)).sort();
-  if (missing.length > 0 || unexpected.length > 0) {
-    fail(
-      `metadata props mismatch for ${hookName}` +
-        (missing.length > 0 ? `; missing: ${missing.join(', ')}` : '') +
-        (unexpected.length > 0 ? `; unexpected: ${unexpected.join(', ')}` : '')
-    );
-  }
-
-  for (const [propName, expectedKind] of Object.entries(expectedProps)) {
-    if (!reactiveKinds.has(expectedKind)) {
-      fail(`unsupported expected reactive kind for ${hookName}.${propName}: ${expectedKind}`);
-    }
-    if (actualProps[propName] !== expectedKind) {
-      fail(
-        `metadata kind mismatch for ${hookName}.${propName}: expected ${expectedKind}, got ${actualProps[propName]}`
-      );
-    }
-  }
 }
 
 function smokeDistEntry(entry, label) {
@@ -129,6 +93,8 @@ const requiredDistFiles = [
   'dist/index.d.cts',
   'dist/index.d.ts',
   'dist/index.fict.meta.json',
+  'dist/index.fict.meta.v2.json',
+  'dist/index.fict.meta.v3.json',
   'dist/index.js'
 ];
 const requiredHookDocs = [
@@ -190,9 +156,15 @@ if (
 ) {
   fail(`unexpected package version ${pkg.version}`);
 }
-if (pkg.fict?.metadata !== './dist/index.fict.meta.json') {
-  fail('package.json must declare fict.metadata as ./dist/index.fict.meta.json');
-}
+deepStrictEqual(
+  pkg.fict,
+  {
+    metadata: './dist/index.fict.meta.json',
+    exportsV2: { '.': './dist/index.fict.meta.v2.json' },
+    exportsV3: { '.': './dist/index.fict.meta.v3.json' }
+  },
+  'package.json must expose all three root metadata schemas'
+);
 assertSameSet('package.json files allowlist', pkg.files ?? [], ['dist', 'docs']);
 
 const hookDocFiles = walkFiles(path.join(root, 'docs/hooks')).map(toRootRelative);
@@ -262,7 +234,6 @@ smokeDistEntry(esmEntry, 'esm');
 const cjsEntry = require(path.join(root, 'dist/index.cjs'));
 smokeDistEntry(cjsEntry, 'cjs');
 
-const metadata = readJson('dist/index.fict.meta.json');
 const metadataContract = readJson('contracts/fict-metadata.json');
 const expectedRuntimeExports = new Set([
   'clearRequestCache',
@@ -272,26 +243,22 @@ const expectedRuntimeExports = new Set([
 ]);
 assertSameSet('ESM runtime exports', Object.keys(esmEntry), expectedRuntimeExports);
 assertSameSet('CommonJS runtime exports', Object.keys(cjsEntry), expectedRuntimeExports);
-if (metadata.version !== metadataContract.version) {
-  fail(`expected metadata version ${metadataContract.version}, got ${metadata.version}`);
-}
-if (JSON.stringify(metadata.exports ?? {}) !== JSON.stringify(metadataContract.exports ?? {})) {
-  fail('metadata exports do not match contracts/fict-metadata.json');
-}
-
-const metadataHooks = new Set(Object.keys(metadata.hooks ?? {}));
-const expectedHookMetadata = new Map(Object.entries(metadataContract.hooks ?? {}));
-const expectedHooks = new Set(expectedHookMetadata.keys());
-const missingHooks = [...expectedHooks].filter((hook) => !metadataHooks.has(hook));
-if (missingHooks.length > 0) {
-  fail(`metadata is missing reactive hook entries: ${missingHooks.sort().join(', ')}`);
-}
-const unexpectedHooks = [...metadataHooks].filter((hook) => !expectedHooks.has(hook));
-if (unexpectedHooks.length > 0) {
-  fail(`metadata includes unexpected hook entries: ${unexpectedHooks.sort().join(', ')}`);
-}
-for (const [hookName, expected] of expectedHookMetadata) {
-  assertHookMetadataMatches(hookName, expected, metadata.hooks?.[hookName]);
+const expectedHooks = Object.keys(metadataContract.hooks);
+const expectedMetadata = {
+  ...metadataContract,
+  origins: Object.fromEntries(expectedHooks.map((name) => [name, ['', name]]))
+};
+for (const [version, file] of [
+  [1, pkg.fict.metadata],
+  [2, pkg.fict.exportsV2['.']],
+  [3, pkg.fict.exportsV3['.']]
+]) {
+  const actual = parseModuleReactiveMetadata(readFileSync(path.join(root, file), 'utf8'));
+  const expected =
+    version === 3
+      ? expectedMetadata
+      : JSON.parse(serializeCompatibleMetadata(expectedMetadata, version));
+  deepStrictEqual(actual, expected, 'unexpected hook metadata in ' + file);
 }
 
 const pack = spawnSync('npm', ['pack', '--dry-run', '--json'], {
@@ -319,5 +286,5 @@ assertSameSet('npm pack output files', packedFiles, requiredPackageFiles);
 
 console.log(
   `metadata verification passed: ${expectedRuntimeExports.size} runtime exports, ` +
-    `${expectedHooks.size} reactive hooks, ${packed.files.length} packed files`
+    `${expectedHooks.length} reactive hooks across 3 schemas, ${packed.files.length} packed files`
 );

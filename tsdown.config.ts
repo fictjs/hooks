@@ -2,6 +2,8 @@ import fict from '@fictjs/vite-plugin';
 import { defineConfig, type UserConfig } from 'tsdown';
 import type { Plugin as VitePlugin, ResolvedConfig as ViteResolvedConfig } from 'vite';
 
+import { hookMetadataPlugin } from './scripts/finalize-package-metadata.ts';
+
 export default defineConfig(
   // tsdown builds formats in parallel, while each Fict plugin owns mutable metadata state.
   (['esm', 'cjs'] as const).map(
@@ -24,7 +26,7 @@ export default defineConfig(
         dts: outputFormat === 'cjs' ? '.d.cts' : '.d.ts',
         js: outputFormat === 'cjs' ? '.cjs' : '.js'
       }),
-      plugins: [fictLibraryPlugin()],
+      plugins: [fictLibraryPlugin(), hookMetadataPlugin()],
       sourcemap: false,
       target: 'es2020'
     })
