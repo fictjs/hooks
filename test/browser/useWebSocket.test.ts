@@ -512,6 +512,47 @@ describe('useWebSocket', () => {
     expect(MockWebSocket.instances).toHaveLength(0);
   });
 
+  it('reads the URL once per change and ignores dependencies read by error handlers', async () => {
+    const url = createSignal('ws://first.fict.test');
+    const context = createSignal('first');
+    const readUrl = vi.fn(() => url());
+    const onError = vi.fn(() => context());
+    class ThrowingWebSocket {
+      constructor() {
+        throw new Error('connect failed');
+      }
+    }
+    const root = createRoot(() =>
+      useWebSocket(readUrl, { webSocket: ThrowingWebSocket as never, onError })
+    );
+    expect(readUrl).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledTimes(1);
+    context('second');
+    await Promise.resolve();
+    expect(onError).toHaveBeenCalledTimes(1);
+    url('ws://second.fict.test');
+    await Promise.resolve();
+    expect(readUrl).toHaveBeenCalledTimes(2);
+    expect(onError).toHaveBeenCalledTimes(2);
+    root.dispose();
+  });
+
+  it('does not connect when resolving a manual URL disposes the owner', () => {
+    let dispose = () => {};
+    const root = createRoot(() =>
+      useWebSocket(
+        () => {
+          dispose();
+          return 'ws://fict.test';
+        },
+        { immediate: false, webSocket: MockWebSocket as unknown as typeof WebSocket }
+      )
+    );
+    dispose = root.dispose;
+    expect(root.value.open()).toBe(false);
+    expect(MockWebSocket.instances).toHaveLength(0);
+  });
+
   it('tracks an accessor url and opens when it becomes available', async () => {
     const source = createSignal<string | null>(null);
     const { value: state } = createRoot(() =>

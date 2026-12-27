@@ -1,7 +1,6 @@
-import { createEffect } from '@fictjs/runtime';
+import { createEffect, onCleanup, untrack } from '@fictjs/runtime';
 import { createSignal } from '@fictjs/runtime/advanced';
 import { defaultWindow } from '../internal/env';
-import { tryOnDestroy } from '../internal/lifecycle';
 import { toValue, type MaybeAccessor } from '../internal/value';
 
 export type WebSocketStatus = 'CONNECTING' | 'OPEN' | 'CLOSING' | 'CLOSED';
@@ -192,13 +191,12 @@ export function useWebSocket<TIncoming = unknown, TOutgoing = SerializablePayloa
     return true;
   };
 
-  const open = (): boolean => {
+  const openUrl = (resolvedUrl: string | URL | null | undefined): boolean => {
     if (destroyed) {
       return false;
     }
     const currentOpenCallId = ++openCallId;
 
-    const resolvedUrl = toValue(url);
     if (!webSocketCtor) {
       isSupported(false);
       return false;
@@ -321,6 +319,8 @@ export function useWebSocket<TIncoming = unknown, TOutgoing = SerializablePayloa
     return true;
   };
 
+  const open = (): boolean => !destroyed && openUrl(toValue(url));
+
   const close = (code?: number, reason?: string) => {
     if (destroyed) {
       return;
@@ -329,7 +329,7 @@ export function useWebSocket<TIncoming = unknown, TOutgoing = SerializablePayloa
     openCallId += 1;
     const previousManuallyClosed = manuallyClosed;
     const previousReconnectAttempts = reconnectAttempts;
-    const previousReconnectCount = reconnectCount();
+    const previousReconnectCount = untrack(reconnectCount);
     stopReconnectTimer();
     resetReconnectAttempts();
     manuallyClosed = true;
@@ -396,15 +396,17 @@ export function useWebSocket<TIncoming = unknown, TOutgoing = SerializablePayloa
     }
 
     const resolvedUrl = toValue(url);
-    if (!resolvedUrl) {
-      stopReconnectTimer();
-      close();
-      return;
-    }
-    open();
+    // Only the URL should trigger a connection change, never reads in user callbacks.
+    untrack(() => {
+      if (resolvedUrl) {
+        openUrl(resolvedUrl);
+      } else {
+        close();
+      }
+    });
   });
 
-  tryOnDestroy(() => {
+  onCleanup(() => {
     destroyed = true;
     stopReconnectTimer();
     manuallyClosed = true;
