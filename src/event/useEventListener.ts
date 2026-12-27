@@ -1,4 +1,4 @@
-import { createEffect, onCleanup } from '@fictjs/runtime';
+import { createEffect, onCleanup, untrack } from '@fictjs/runtime';
 import { createSignal } from '@fictjs/runtime/advanced';
 import { addEventListeners, type EventName, type UseEventListenerOptions } from '../internal/event';
 import { tryOnDestroy } from '../internal/lifecycle';
@@ -162,37 +162,43 @@ export function useEventListener<E extends Event = Event>(
     stopCurrent();
   });
 
+  const start = () => {
+    if (disposed) {
+      return;
+    }
+    if (!active()) {
+      active(true);
+    }
+    if (disposed) {
+      return;
+    }
+    if (!bound) {
+      refresh();
+    }
+  };
+
+  const stop = () => {
+    if (disposed || !active()) {
+      return;
+    }
+    active(false);
+    if (disposed) {
+      return;
+    }
+    cancelDeferredBind();
+    cancelDeferredBind = () => {};
+    if (disposed) {
+      return;
+    }
+    stopCurrent();
+  };
+
+  // Only the listener's own effect should subscribe to the binding and target.
+  // A parent effect (e.g. useSize) can stop and start it in the same turn.
   return {
-    start() {
-      if (disposed) {
-        return;
-      }
-      if (!active()) {
-        active(true);
-      }
-      if (disposed) {
-        return;
-      }
-      if (!bound) {
-        refresh();
-      }
-    },
-    stop() {
-      if (disposed || !active()) {
-        return;
-      }
-      active(false);
-      if (disposed) {
-        return;
-      }
-      cancelDeferredBind();
-      cancelDeferredBind = () => {};
-      if (disposed) {
-        return;
-      }
-      stopCurrent();
-    },
-    refresh,
+    start: () => untrack(start),
+    stop: () => untrack(stop),
+    refresh: () => untrack(refresh),
     active
   };
 }

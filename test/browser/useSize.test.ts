@@ -291,6 +291,23 @@ describe('useSize', () => {
     expect(state.height()).toBe(30);
   });
 
+  it('binds exactly one observer per target without reacting to its listener controls', async () => {
+    windowRef.ResizeObserver = MockResizeObserver as never;
+    const target = createSignal<Element>(document.createElement('div'));
+    const root = createRoot(() => useSize(target));
+    await Promise.resolve();
+    expect(MockResizeObserver.instances).toHaveLength(1);
+
+    target(document.createElement('section'));
+    await Promise.resolve();
+    expect(MockResizeObserver.instances).toHaveLength(2);
+    expect(MockResizeObserver.instances[0]!.disconnect).toHaveBeenCalledOnce();
+    expect(MockResizeObserver.instances[1]!.disconnect).not.toHaveBeenCalled();
+
+    root.dispose();
+    expect(MockResizeObserver.instances[1]!.disconnect).toHaveBeenCalledOnce();
+  });
+
   it('ignores callbacks from refreshed and disposed observers', async () => {
     windowRef.ResizeObserver = MockResizeObserver as never;
 

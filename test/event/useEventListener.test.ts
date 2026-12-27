@@ -1,4 +1,4 @@
-import { createRoot } from '@fictjs/runtime';
+import { createEffect, createRoot } from '@fictjs/runtime';
 import { createSignal } from '@fictjs/runtime/advanced';
 import { describe, expect, it, vi } from 'vitest';
 import { useEventListener } from '../../src/event/useEventListener';
@@ -14,6 +14,39 @@ describe('useEventListener', () => {
 
     target.dispatchEvent(new Event('ping'));
     expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps imperative controls out of the calling effect while tracking its own target', async () => {
+    const first = new EventTarget();
+    const second = new EventTarget();
+    const target = createSignal(first);
+    const handler = vi.fn();
+    let runs = 0;
+    const root = createRoot(() => {
+      const controls = useEventListener(target, 'ping', handler);
+      createEffect(() => {
+        if (++runs === 1) {
+          controls.stop();
+          controls.start();
+          controls.refresh();
+        }
+      });
+      return controls;
+    });
+
+    await Promise.resolve();
+    expect(runs).toBe(1);
+    target(second);
+    await Promise.resolve();
+    first.dispatchEvent(new Event('ping'));
+    second.dispatchEvent(new Event('ping'));
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(runs).toBe(1);
+
+    root.value.stop();
+    await Promise.resolve();
+    expect(runs).toBe(1);
+    root.dispose();
   });
 
   it('supports multiple events', () => {
