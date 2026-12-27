@@ -69,23 +69,25 @@ the value read during setup.
 ## Fict Metadata
 
 Fict 0.39 recognizes reactive properties on hook results, including destructured aliases.
-These JSX reads stay live when compiled with the Fict plugin.
+In JavaScript JSX the plugin can unwrap `counter.count` automatically. In TSX, call accessors
+explicitly so TypeScript sees a renderable value. Both forms below track the same signal.
 
 ```tsx
-function Readouts() {
+import type { FictNode } from 'fict';
+
+export function Readouts(): FictNode {
   const counter = useCounter();
   const { count: current } = counter;
   return (
     <span>
-      {counter.count} / {current}
+      {counter.count()} / {current()}
     </span>
   );
 }
 ```
 
-In plain TypeScript or JavaScript, call accessors explicitly, for example `counter.count()`.
-Pass individual members to other components. Forwarding a whole object that contains accessors
-can trigger `FICT-H002` in strict builds.
+Outside compiled components, use the explicit calls above as well. Pass individual members
+to other components. Forwarding a whole object that contains accessors can trigger `FICT-H002` in strict builds.
 
 Both ESM and CommonJS builds expose the same hook metadata. The package maps its root entry
 to `dist/index.fict.meta.v3.json` via `fict.exportsV3`. The schema distinguishes signals and

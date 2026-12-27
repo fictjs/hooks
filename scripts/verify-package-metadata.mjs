@@ -171,6 +171,13 @@ const hookDocFiles = walkFiles(path.join(root, 'docs/hooks')).map(toRootRelative
 assertSameSet('hook documentation files', hookDocFiles, requiredHookDocs);
 
 const readme = readFileSync(path.join(root, 'README.md'), 'utf8');
+const readmeTsx = [...readme.matchAll(/^```tsx\r?\n([\s\S]*?)^```/gm)]
+  .map((match) => match[1].trim())
+  .join('\n\n');
+const checkedTsx = readFileSync(path.join(root, 'test-dts/readme.tsx'), 'utf8').trim();
+if (readmeTsx.replaceAll('\r\n', '\n') !== checkedTsx.replaceAll('\r\n', '\n')) {
+  fail('README TSX examples must match test-dts/readme.tsx');
+}
 const versionedDocsRoot = `https://github.com/fictjs/hooks/tree/v${pkg.version}/docs/hooks`;
 const versionedDocsFileRoot = `https://github.com/fictjs/hooks/blob/v${pkg.version}/`;
 const expectedReadmeHookDocLinks = [

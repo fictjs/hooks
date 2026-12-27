@@ -3,9 +3,11 @@
   "compilerOptions": {
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
+    "jsx": "preserve",
+    "jsxImportSource": "fict",
     "noEmit": true,
     "types": ["node"],
     "skipLibCheck": false
   },
-  "include": ["./**/*.ts", "./**/*.mts", "./**/*.cts"]
+  "include": ["./**/*.ts", "./**/*.tsx", "./**/*.mts", "./**/*.cts"]
 }
