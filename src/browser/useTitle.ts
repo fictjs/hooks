@@ -1,7 +1,6 @@
-import { createEffect } from '@fictjs/runtime';
+import { createEffect, onCleanup } from '@fictjs/runtime';
 import { createSignal } from '@fictjs/runtime/advanced';
 import { defaultDocument } from '../internal/env';
-import { tryOnDestroy } from '../internal/lifecycle';
 import { toValue, type MaybeAccessor } from '../internal/value';
 
 export interface UseTitleOptions {
@@ -24,7 +23,7 @@ export function useTitle(
 ): UseTitleReturn {
   const documentRef = options.document === undefined ? defaultDocument : options.document;
   const initialTitle = documentRef?.title ?? '';
-  const titleSignal = createSignal(documentRef?.title ?? toValue(value as MaybeAccessor<string>));
+  const titleSignal = createSignal(documentRef ? initialTitle : toValue(value));
 
   const setTitle = (nextTitle: string) => {
     titleSignal(nextTitle);
@@ -46,7 +45,7 @@ export function useTitle(
   });
 
   if (options.restoreOnUnmount) {
-    tryOnDestroy(() => {
+    onCleanup(() => {
       if (documentRef) {
         documentRef.title = initialTitle;
       }

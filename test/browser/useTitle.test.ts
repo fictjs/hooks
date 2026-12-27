@@ -1,6 +1,6 @@
 import { createRoot } from '@fictjs/runtime';
 import { createSignal } from '@fictjs/runtime/advanced';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useTitle } from '../../src/browser/useTitle';
 
 describe('useTitle', () => {
@@ -50,6 +50,29 @@ describe('useTitle', () => {
     expect(document.title).toBe('temp');
     dispose();
     expect(document.title).toBe('original');
+  });
+
+  it('captures the injected title once and restores it after reactive changes', async () => {
+    let current = 'original';
+    const read = vi.fn(() => current);
+    const injected = {
+      get title() {
+        return read();
+      },
+      set title(value: string) {
+        current = value;
+      }
+    } as Document;
+    const source = createSignal('first');
+    const root = createRoot(() => useTitle(source, { document: injected, restoreOnUnmount: true }));
+    source('second');
+    await Promise.resolve();
+    expect(current).toBe('second');
+    root.dispose();
+    source('late');
+    await Promise.resolve();
+    expect(current).toBe('original');
+    expect(read).toHaveBeenCalledOnce();
   });
 
   it('works without document reference', () => {
