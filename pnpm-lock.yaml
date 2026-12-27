@@ -38,8 +38,8 @@ importers:
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.17.0(jiti@2.6.1))
       '@fictjs/runtime':
-        specifier: ^0.33.0
-        version: 0.33.0
+        specifier: ^0.39.0
+        version: 0.39.0
       '@fictjs/vite-plugin':
         specifier: ^0.33.0
         version: 0.33.0(vite@7.3.8(@types/node@25.2.2)(jiti@2.6.1)(yaml@2.9.0))
@@ -496,8 +496,8 @@ packages:
   '@fictjs/compiler@0.33.0':
     resolution: {integrity: sha512-FBMt7L4j8fz709BKYaMR15JXdcsUMB9Qlco8QWAqbbpCzWGKUgYy3ae8fajnVefPnmbXU1M0dj6PG/Avh1dm+A==}
 
-  '@fictjs/runtime@0.33.0':
-    resolution: {integrity: sha512-5i0h+psf1Ew2dN3qEYG19iFFsb/IJGdNp8jqwVd+5ypi+FER3vGUREXJZ4vsr83t9T5VFgkQe12kDnVf4eAUeQ==}
+  '@fictjs/runtime@0.39.0':
+    resolution: {integrity: sha512-I+LdvCIhDismTceqXSp60CgGee11q53WBtbIWfmXsCr+fZBJoHyjT3uqQ8MKaDQC/iQgd6FFioUbOkxQBc0HVw==}
 
   '@fictjs/vite-plugin@0.33.0':
     resolution: {integrity: sha512-itTGmex7KleTLzOkeASNXRhC5M7lccPaBUe/Myp1VNKoZn5u7qtT2FzFuInpuTwaifvxs4G5xdzqjo9vDAIsKg==}
@@ -2716,7 +2716,7 @@ snapshots:
       '@fictjs/compiler-win32-arm64-msvc': 0.33.0
       '@fictjs/compiler-win32-x64-msvc': 0.33.0
 
-  '@fictjs/runtime@0.33.0': {}
+  '@fictjs/runtime@0.39.0': {}
 
   '@fictjs/vite-plugin@0.33.0(vite@7.3.8(@types/node@25.2.2)(jiti@2.6.1)(yaml@2.9.0))':
     dependencies:

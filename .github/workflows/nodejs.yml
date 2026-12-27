@@ -80,7 +80,9 @@ jobs:
           mkdir consumer
           cd consumer
           npm init --yes
-          npm install --ignore-scripts --no-audit --no-fund ../package-artifact/*.tgz @fictjs/runtime@^0.33.0
+          # Let npm resolve the runtime peer declared in the tarball.
+          npm install --strict-peer-deps --ignore-scripts --no-audit --no-fund ../package-artifact/*.tgz
+          npm ls @fictjs/runtime --all
       - name: Verify CommonJS entry
         working-directory: consumer
         run: |
