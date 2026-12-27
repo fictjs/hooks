@@ -1,3 +1,4 @@
+import { untrack } from '@fictjs/runtime';
 import { createSignal } from '@fictjs/runtime/advanced';
 
 export interface UseCounterOptions {
@@ -30,7 +31,7 @@ function clamp(value: number, min: number | undefined, max: number | undefined):
  * @fictReturn { count: 'signal' }
  */
 export function useCounter(initial = 0, options: UseCounterOptions = {}): UseCounterReturn {
-  const start = clamp(initial, options.min, options.max);
+  const start = untrack(() => clamp(initial, options.min, options.max));
   const countSignal = createSignal(start);
 
   const setCount = (next: number) => {
