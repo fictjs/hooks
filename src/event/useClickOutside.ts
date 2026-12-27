@@ -146,9 +146,9 @@ export function useClickOutside(
     pointerDownOutside = false;
     let cleanupFailed = false;
     let cleanupError: unknown;
-    for (const controls of [downControls, clickControls]) {
+    for (const stop of [downControls.stop, clickControls.stop]) {
       try {
-        controls.stop();
+        stop();
       } catch (error) {
         if (!cleanupFailed) {
           cleanupFailed = true;
