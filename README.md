@@ -13,12 +13,12 @@ Official hooks package for Fict.
 - 39 official hooks across lifecycle, event, timing, state, browser, storage, observer, async and clipboard
 - SSR-safe browser hooks with injectable globals (`window`, `document`, `navigator`) for non-browser/test environments
 - Root-only public entry (`@fictjs/hooks`) with ESM tree shaking support
-- Published Fict package metadata (`dist/index.fict.meta.json`) for cross-package hook return reactivity
+- Published Fict metadata for reactive hook results across package boundaries
 - Strong type and coverage gates (`lint`, `typecheck`, `test:types`, `test:coverage`, `build`, `verify:metadata`, `test:attw`)
 
 ## Install
 
-For application usage:
+Install the hooks and their runtime peer in your Fict application.
 
 ```bash
 npm add @fictjs/hooks @fictjs/runtime
@@ -33,25 +33,33 @@ pnpm add @fictjs/hooks @fictjs/runtime
 - Runtime consumers: Node.js >= 18
 - Repository development/build/test: Node.js `^22.18.0 || >=24.11.0` (the supported range of the build toolchain)
 - Release publishing: Node.js 24.11 or newer
-- Peer dependency: `@fictjs/runtime@^0.33.0`
+- Peer dependency: `@fictjs/runtime@^0.39.0`
 
 ## Quick Start
 
-```ts
-import { useCounter, useMount } from '@fictjs/hooks';
+In a Fict 0.39 application, keep `fict`, the build plugin and the runtime on the same 0.39 release line. With the Fict Vite or Webpack plugin enabled, mount this component into an element with `id="app"`.
 
-export function CounterExample() {
-  const { count, inc, dec, reset } = useCounter(0);
+```tsx
+import { render } from 'fict';
+import { useCounter, usePrevious } from '@fictjs/hooks';
 
-  useMount(() => {
-    inc();
-  });
+function CounterExample() {
+  const { count, inc } = useCounter(0);
+  const previous = usePrevious(() => count());
 
-  return { count, inc, dec, reset };
+  return (
+    <button onClick={() => inc()}>
+      Count {count()} | Previous {previous() ?? 'none'}
+    </button>
+  );
 }
+
+render(() => <CounterExample />, document.getElementById('app')!);
 ```
 
-In plain TypeScript/JavaScript usage (without Fict compile transforms), read reactive values via accessors, for example `count()`.
+The first click displays `Count 1 | Previous 0`. When a hook needs a live input, pass a getter
+such as `() => count()`. Passing `counter.count` directly can give the receiving hook only
+the value read during setup.
 
 ## Import Policy
 
@@ -60,33 +68,30 @@ In plain TypeScript/JavaScript usage (without Fict compile transforms), read rea
 
 ## Fict Metadata
 
-`pnpm build` emits:
-
-- `dist/index.fict.meta.json`
-- ESM/CJS runtime files
-- `.d.ts` and `.d.cts` type declarations
-
-`package.json#fict.metadata` points at the generated metadata file so Fict 0.33.0 consumers can recover hook return reactivity from the published npm package.
-
-Run `pnpm verify:metadata` after `pnpm build` to verify the generated metadata and the npm tarball contents.
-
-### Fict 0.33.0 compiler compatibility
-
-Fict 0.33.0 consumes object-return hook metadata when reactive properties are read through the
-returned object:
+Fict 0.39 recognizes reactive properties on hook results, including destructured aliases.
+These JSX reads stay live when compiled with the Fict plugin.
 
 ```tsx
-const counter = useCounter();
-return <div>{counter.count}</div>;
+function Readouts() {
+  const counter = useCounter();
+  const { count: current } = counter;
+  return (
+    <span>
+      {counter.count} / {current}
+    </span>
+  );
+}
 ```
 
-Its native compiler does not preserve object-property metadata through destructuring. When
-destructuring with Fict 0.33.0, call the accessor explicitly:
+In plain TypeScript or JavaScript, call accessors explicitly, for example `counter.count()`.
+Pass individual members to other components. Forwarding a whole object that contains accessors
+can trigger `FICT-H002` in strict builds.
 
-```tsx
-const { count } = useCounter();
-return <div>{count()}</div>;
-```
+Both ESM and CommonJS builds expose the same hook metadata. The package maps its root entry
+to `dist/index.fict.meta.v3.json` via `fict.exportsV3`. The schema distinguishes signals and
+memos from methods such as `usePermission().query` that callers must invoke explicitly.
+The build also publishes schema 2 (`fict.exportsV2`) and schema 1 (`fict.metadata`).
+Run `pnpm verify:metadata` after `pnpm build` to check the mappings and packed files.
 
 ## Runtime Semantics
 
@@ -125,10 +130,10 @@ pnpm demo:build
 
 ## Release Process
 
-Prepare the package version and all versioned documentation links without creating a tag:
+Prepare the package version and all versioned documentation links before creating a tag.
 
 ```bash
-pnpm release:prepare 0.30.0
+pnpm release:prepare 0.31.0
 ```
 
 Review the resulting `package.json` and `README.md`, then run `pnpm prepublishOnly`. Commit and

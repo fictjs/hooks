@@ -42,5 +42,7 @@ function useWebSocket<
 
 ## Notes
 
+- With `immediate` enabled, changes to the URL accessor control the connection. Reading
+  signals inside an error handler does not trigger additional connection attempts.
 - `autoReconnect` supports retry count and custom retry delay strategy.
 - `send()` returns `false` when connection is not `OPEN`.
