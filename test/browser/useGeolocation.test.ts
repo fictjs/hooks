@@ -307,6 +307,51 @@ describe('useGeolocation', () => {
     expect(root.value.active()).toBe(false);
   });
 
+  it('keeps the live watch active when a stale setup returns after its replacement', () => {
+    let resume = () => {};
+    let pause = () => {};
+    let id = 0;
+    const geolocation = {
+      watchPosition() {
+        const current = ++id;
+        if (current === 1) {
+          pause();
+          resume();
+        }
+        return current;
+      },
+      clearWatch: vi.fn()
+    };
+    const root = createRoot(() => useGeolocation({ navigator: { geolocation }, immediate: false }));
+    ({ resume, pause } = root.value);
+
+    resume();
+    expect(root.value.active()).toBe(true);
+    expect(geolocation.clearWatch.mock.calls).toEqual([[1]]);
+    resume();
+    expect(id).toBe(2);
+    root.dispose();
+    expect(geolocation.clearWatch.mock.calls).toEqual([[1], [2]]);
+  });
+
+  it('can resume during clearWatch without losing the replacement watch', () => {
+    let resume = () => {};
+    let id = 0;
+    const geolocation = {
+      watchPosition: () => id++,
+      clearWatch: vi.fn((watchId: number) => {
+        if (watchId === 0) resume();
+      })
+    };
+    const root = createRoot(() => useGeolocation({ navigator: { geolocation } }));
+    resume = root.value.resume;
+    root.value.pause();
+    expect(root.value.active()).toBe(true);
+    expect(id).toBe(2);
+    root.dispose();
+    expect(geolocation.clearWatch.mock.calls).toEqual([[0], [1]]);
+  });
+
   it('ignores queued watcher callbacks after dispose', () => {
     const geolocation = new MockGeolocation();
     const navigatorRef = { geolocation } as unknown as Navigator;

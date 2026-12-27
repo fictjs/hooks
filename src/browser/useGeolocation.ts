@@ -73,7 +73,7 @@ export function useGeolocation(options: UseGeolocationOptions = {}): UseGeolocat
   let disposed = false;
 
   const resume = () => {
-    if (disposed || !geolocationRef || active()) {
+    if (disposed || !geolocationRef || watchId !== null) {
       if (!geolocationRef) {
         isSupported(false);
       }
@@ -112,7 +112,6 @@ export function useGeolocation(options: UseGeolocationOptions = {}): UseGeolocat
     );
 
     if (disposed || currentGeneration !== generation) {
-      active(false);
       geolocationRef.clearWatch(nextWatchId);
       return;
     }
@@ -127,9 +126,10 @@ export function useGeolocation(options: UseGeolocationOptions = {}): UseGeolocat
       active(false);
       return;
     }
-    geolocationRef.clearWatch(watchId);
+    const previousWatchId = watchId;
     watchId = null;
     active(false);
+    geolocationRef.clearWatch(previousWatchId);
   };
 
   if (options.immediate ?? true) {
