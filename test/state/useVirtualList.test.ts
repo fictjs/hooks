@@ -74,6 +74,22 @@ describe('useVirtualList', () => {
     expect(list[list.length - 1]?.index).toBe(5);
   });
 
+  it('tracks visible rows across reactive height and scroll changes', () => {
+    const height = createSignal(20);
+    const root = createRoot(() =>
+      useVirtualList([0, 1, 2, 3, 4], { itemHeight: 10, containerHeight: height, overscan: 0 })
+    );
+    const list = root.value;
+    expect(list.list().map((row) => row.data)).toEqual([0, 1]);
+    list.setScrollTop(15);
+    expect(list.list().map((row) => row.data)).toEqual([1, 2, 3]);
+    height(10);
+    expect(list.list().map((row) => row.data)).toEqual([1, 2]);
+    list.onScroll({ target: { scrollTop: 30 } } as unknown as Event);
+    expect(list.list().map((row) => row.data)).toEqual([3]);
+    root.dispose();
+  });
+
   it('rejects invalid itemHeight values', () => {
     for (const itemHeight of [0, -1, Number.POSITIVE_INFINITY, Number.NaN]) {
       expect(() =>

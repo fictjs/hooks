@@ -80,12 +80,14 @@ export function useVirtualList<T>(
     const containerHeight = normalizeNonNegative(
       toValue(options.containerHeight as MaybeAccessor<number>)
     );
-    return Math.ceil((containerHeight + (scrollTop() % itemHeight)) / itemHeight) + overscan * 2;
+    return (
+      Math.ceil((containerHeight + (scrollTopSignal() % itemHeight)) / itemHeight) + overscan * 2
+    );
   });
 
   const start = createMemo(() => {
     const items = toValue(source as MaybeAccessor<T[]>);
-    const base = Math.floor(scrollTop() / itemHeight) - overscan;
+    const base = Math.floor(scrollTopSignal() / itemHeight) - overscan;
     const maxStart = Math.max(0, items.length - visibleCount());
     return Math.min(maxStart, Math.max(0, base));
   });
