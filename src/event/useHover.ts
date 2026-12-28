@@ -1,4 +1,4 @@
-import { createEffect } from '@fictjs/runtime';
+import { createEffect, untrack } from '@fictjs/runtime';
 import { createSignal } from '@fictjs/runtime/advanced';
 import { resolveMaybeTarget, type MaybeElement } from '../internal/target';
 import { useEventListener } from './useEventListener';
@@ -42,7 +42,7 @@ export function useHover(target: MaybeElement, options: UseHoverOptions = {}): U
   return {
     hovered,
     refresh() {
-      syncTarget();
+      untrack(syncTarget);
       enterListener.refresh();
       leaveListener.refresh();
     }

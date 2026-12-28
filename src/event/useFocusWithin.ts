@@ -1,4 +1,4 @@
-import { createEffect } from '@fictjs/runtime';
+import { createEffect, untrack } from '@fictjs/runtime';
 import { createSignal } from '@fictjs/runtime/advanced';
 import { resolveMaybeTarget, type MaybeElement } from '../internal/target';
 import { useEventListener } from './useEventListener';
@@ -68,7 +68,7 @@ export function useFocusWithin(
   return {
     focused,
     refresh() {
-      syncTarget();
+      untrack(syncTarget);
       focusInListener.refresh();
       focusOutListener.refresh();
     }

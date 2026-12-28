@@ -1,4 +1,4 @@
-import { createEffect, onCleanup } from '@fictjs/runtime';
+import { createEffect, onCleanup, untrack } from '@fictjs/runtime';
 import { createSignal } from '@fictjs/runtime/advanced';
 import { defaultWindow } from '../internal/env';
 import { tryOnDestroy } from '../internal/lifecycle';
@@ -216,10 +216,10 @@ export function useIntersectionObserver(
       if (disposed) {
         return;
       }
-      if (!active()) {
+      if (!untrack(active)) {
         active(true);
       } else if (!setupReady) {
-        refresh();
+        untrack(refresh);
       }
     },
     stop() {
@@ -232,7 +232,7 @@ export function useIntersectionObserver(
       cleanup();
       setupReady = false;
     },
-    refresh,
+    refresh: () => untrack(refresh),
     active
   };
 }

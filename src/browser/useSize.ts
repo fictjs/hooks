@@ -1,4 +1,4 @@
-import { createEffect, onCleanup } from '@fictjs/runtime';
+import { createEffect, onCleanup, untrack } from '@fictjs/runtime';
 import { createSignal } from '@fictjs/runtime/advanced';
 import { useEventListener } from '../event/useEventListener';
 import { defaultWindow } from '../internal/env';
@@ -380,15 +380,15 @@ export function useSize(target: MaybeElement | null, options: UseSizeOptions = {
     y,
     isSupported,
     active,
-    update,
+    update: () => untrack(update),
     start() {
       if (disposed) {
         return;
       }
-      if (!active()) {
+      if (!untrack(active)) {
         active(true);
       } else {
-        refresh();
+        untrack(refresh);
       }
     },
     stop() {
@@ -401,6 +401,6 @@ export function useSize(target: MaybeElement | null, options: UseSizeOptions = {
       resizeListener.stop();
       stopObserver();
     },
-    refresh
+    refresh: () => untrack(refresh)
   };
 }

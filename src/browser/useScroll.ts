@@ -1,4 +1,4 @@
-import { createEffect, onCleanup } from '@fictjs/runtime';
+import { createEffect, onCleanup, untrack } from '@fictjs/runtime';
 import { createSignal } from '@fictjs/runtime/advanced';
 import { useEventListener } from '../event/useEventListener';
 import { defaultWindow } from '../internal/env';
@@ -214,6 +214,6 @@ export function useScroll(options: UseScrollOptions = {}): UseScrollReturn {
   return {
     x,
     y,
-    refresh
+    refresh: () => untrack(refresh)
   };
 }
