@@ -1,3 +1,4 @@
+import { untrack } from '@fictjs/runtime';
 import { createSignal } from '@fictjs/runtime/advanced';
 import { useEventListener } from '../event/useEventListener';
 import { defaultDocument, defaultWindow } from '../internal/env';
@@ -60,6 +61,7 @@ export function useIdle(options: UseIdleOptions = {}): UseIdleReturn {
     }
   } as typeof activeSignal;
 
+  let disposed = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
 
   const clearTimer = () => {
@@ -72,15 +74,19 @@ export function useIdle(options: UseIdleOptions = {}): UseIdleReturn {
 
   const scheduleIdle = () => {
     clearTimer();
-    if (!active() || !isSupported()) {
+    if (disposed || !untrack(active)) {
       return;
     }
     timer = setTimeout(() => {
-      idle(true);
+      timer = null;
+      if (!disposed) idle(true);
     }, timeout);
   };
 
   const markActive = () => {
+    if (disposed) {
+      return;
+    }
     idle(false);
     lastActive(Date.now());
     scheduleIdle();
@@ -107,25 +113,21 @@ export function useIdle(options: UseIdleOptions = {}): UseIdleReturn {
   );
 
   const pause = () => {
-    if (!activeSignal()) {
+    if (!untrack(active)) {
       return;
     }
 
     activeSignal(false);
+    clearTimer();
     activityListener.stop();
     visibilityListener.stop();
-    clearTimer();
   };
 
   const resume = () => {
-    if (!windowRef || activeSignal()) {
-      if (!windowRef) {
-        isSupported(false);
-      }
+    if (disposed || !windowRef || untrack(active)) {
       return;
     }
 
-    isSupported(true);
     activeSignal(true);
     activityListener.start();
     if (listenForVisibilityChange) {
@@ -134,24 +136,21 @@ export function useIdle(options: UseIdleOptions = {}): UseIdleReturn {
     markActive();
   };
 
-  const reset = () => {
-    markActive();
-  };
+  tryOnDestroy(() => {
+    disposed = true;
+    pause();
+  });
 
   if (options.immediate ?? true) {
     resume();
   }
-
-  tryOnDestroy(() => {
-    pause();
-  });
 
   return {
     idle,
     lastActive,
     isSupported,
     active,
-    reset,
+    reset: markActive,
     pause,
     resume
   };

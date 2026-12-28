@@ -1,4 +1,4 @@
-import { createRoot } from '@fictjs/runtime';
+import { createEffect, createRoot } from '@fictjs/runtime';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useIdle } from '../../src/browser/useIdle';
 
@@ -139,6 +139,48 @@ describe('useIdle', () => {
     windowRef.dispatchEvent(new Event('mousemove'));
     vi.advanceTimersByTime(2000);
     expect(state.idle()).toBe(false);
+  });
+
+  it('permanently stops controls and activity writes when the owner is disposed', () => {
+    vi.useFakeTimers();
+    const root = createRoot(() => useIdle({ window: new EventTarget() as Window, timeout: 100 }));
+    const state = root.value;
+    const lastActive = state.lastActive();
+    root.dispose();
+
+    vi.advanceTimersByTime(10);
+    state.reset();
+    state.resume();
+    (state.active as (next: boolean) => void)(true);
+    expect(state.active()).toBe(false);
+    expect(state.lastActive()).toBe(lastActive);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(100);
+    expect(state.idle()).toBe(false);
+  });
+
+  it('does not subscribe a caller to activity through pause, resume or reset', async () => {
+    vi.useFakeTimers();
+    const run = vi.fn();
+    const root = createRoot(() => {
+      const state = useIdle({ window: new EventTarget() as Window });
+      createEffect(() => {
+        run();
+        if (run.mock.calls.length === 1) {
+          state.pause();
+          state.resume();
+          state.reset();
+        }
+      });
+      return state;
+    });
+    try {
+      root.value.pause();
+      await Promise.resolve();
+      expect(run).toHaveBeenCalledTimes(1);
+    } finally {
+      root.dispose();
+    }
   });
 
   it('returns unsupported state when window is missing', () => {

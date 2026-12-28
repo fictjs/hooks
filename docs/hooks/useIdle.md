@@ -30,3 +30,4 @@ function useIdle(options?: {
 
 - Uses activity events on `window` and an internal timeout.
 - `pause()`/`resume()` controls listener binding and timer scheduling.
+- After disposal, `resume()` and `reset()` are inert and no new timers are scheduled.
