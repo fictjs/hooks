@@ -25,13 +25,14 @@ export function useIntervalFn(
   let disposed = false;
 
   const cancelTimer = () => {
-    generation += 1;
+    const id = ++generation;
     const currentTimer = timer;
     timer = undefined;
     pending(false);
     if (currentTimer !== undefined) {
       clearInterval(currentTimer);
     }
+    return id;
   };
 
   const cancel = () => {
@@ -44,19 +45,19 @@ export function useIntervalFn(
     if (disposed) {
       return;
     }
-    cancel();
-    if (disposed) {
+    // Delay accessors can synchronously cancel or restart this timer.
+    const currentGeneration = cancelTimer();
+    if (currentGeneration !== generation) {
       return;
     }
     const wait = Math.max(0, toValue(interval as MaybeAccessor<number>));
-    if (disposed) {
+    if (currentGeneration !== generation) {
       return;
     }
     pending(true);
-    if (disposed) {
+    if (currentGeneration !== generation) {
       return;
     }
-    const currentGeneration = ++generation;
     let nextTimer: ReturnType<typeof setInterval>;
     try {
       nextTimer = setInterval(() => {
@@ -71,15 +72,15 @@ export function useIntervalFn(
       }
       throw error;
     }
-    if (disposed) {
+    if (currentGeneration !== generation) {
       try {
         clearInterval(nextTimer);
       } catch {
-        // Owner disposal makes this unowned timer best-effort cleanup.
+        // A reentrant control took ownership. Release this stale handle best-effort.
       }
       return;
     }
-    if (currentGeneration === generation && untrack(pending)) {
+    if (untrack(pending)) {
       timer = nextTimer;
     }
   };
