@@ -45,7 +45,7 @@ const consumerSource = `
 `;
 
 const tempRoots: string[] = [];
-function createConsumer() {
+function createConsumer(source = consumerSource) {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'fict-hooks-consumer-')));
   tempRoots.push(root);
   const modules = path.join(root, 'node_modules');
@@ -61,8 +61,16 @@ function createConsumer() {
     );
   }
   const entry = path.join(root, 'App.tsx');
-  writeFileSync(entry, consumerSource);
+  writeFileSync(entry, source);
   return { root, entry };
+}
+
+function compileConsumer(root: string, entry: string) {
+  execFileSync(process.execPath, ['test/fixtures/build-consumer.mjs', entry]);
+  const { mount }: { mount: (host: HTMLElement) => () => void } = createRequire(import.meta.url)(
+    path.join(root, 'dist/app.mjs')
+  );
+  return mount;
 }
 
 afterEach(() => {
@@ -86,12 +94,55 @@ describe('compiler chain integration', () => {
     expect(resolvePackageModuleMetadata('@fictjs/hooks', entry)).toBeUndefined();
   });
 
+  it('keeps text bindings live through a hook re-export and a separate component', async () => {
+    const { root, entry } = createConsumer(`
+      import { render } from 'fict';
+      import { Counter } from './Counter';
+      export function mount(element: HTMLElement) {
+        return render(() => <Counter />, element);
+      }
+    `);
+    writeFileSync(
+      path.join(root, 'hooks.ts'),
+      "export { useCounter as useScore, usePrevious } from '@fictjs/hooks';"
+    );
+    writeFileSync(
+      path.join(root, 'Counter.tsx'),
+      `
+        import { untrack } from 'fict';
+        import { useScore, usePrevious } from './hooks';
+        export function Counter() {
+          const { count: score, inc } = useScore(0);
+          const start = untrack(() => score());
+          const previous = usePrevious(() => score());
+          return <button onClick={() => inc()}
+            textContent={start + ':' + score() + ':' + (previous() ?? '-')} />;
+        }
+      `
+    );
+    const mount = compileConsumer(root, entry);
+    const el = document.createElement('div');
+    document.body.append(el);
+    const dispose = mount(el);
+    try {
+      const button = el.querySelector('button')!;
+      expect(button.textContent).toBe('0:0:-');
+      button.click();
+      await Promise.resolve();
+      expect(button.textContent).toBe('0:1:0');
+      button.click();
+      await Promise.resolve();
+      expect(button.textContent).toBe('0:2:1');
+    } finally {
+      dispose();
+      el.remove();
+    }
+    expect(el.childNodes).toHaveLength(0);
+  });
+
   it('updates the compiled DOM across the built package boundary and releases its owner', async () => {
     const { root, entry } = createConsumer();
-    execFileSync(process.execPath, ['test/fixtures/build-consumer.mjs', entry]);
-    const { mount }: { mount: (host: HTMLElement) => () => void } = createRequire(import.meta.url)(
-      path.join(root, 'dist/app.mjs')
-    );
+    const mount = compileConsumer(root, entry);
     const el = document.createElement('div');
     document.body.append(el);
     document.title = 'before';

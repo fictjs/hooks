@@ -6,9 +6,10 @@ function CounterExample() {
   const previous = usePrevious(() => count());
 
   return (
-    <button onClick={() => inc()}>
-      Count {count()} | Previous {previous() ?? 'none'}
-    </button>
+    <button
+      onClick={() => inc()}
+      textContent={`Count ${count()} | Previous ${previous() ?? 'none'}`}
+    />
   );
 }
 

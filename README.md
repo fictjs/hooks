@@ -48,9 +48,10 @@ function CounterExample() {
   const previous = usePrevious(() => count());
 
   return (
-    <button onClick={() => inc()}>
-      Count {count()} | Previous {previous() ?? 'none'}
-    </button>
+    <button
+      onClick={() => inc()}
+      textContent={`Count ${count()} | Previous ${previous() ?? 'none'}`}
+    />
   );
 }
 
@@ -60,6 +61,10 @@ render(() => <CounterExample />, document.getElementById('app')!);
 The first click displays `Count 1 | Previous 0`. When a hook needs a live input, pass a getter
 such as `() => count()`. Passing `counter.count` directly can give the receiving hook only
 the value read during setup.
+
+This button contains only text. Binding `textContent` lets Fict update one DOM property
+and can keep the general child renderer out of a small client bundle. Use JSX children
+when the button also contains elements such as icons.
 
 ## Import Policy
 
@@ -89,6 +94,10 @@ export function Readouts(): FictNode {
 Outside compiled components, use the explicit calls above as well. Pass individual members
 to other components. Forwarding a whole object that contains accessors can trigger `FICT-H002` in strict builds.
 
+When strict compilation reports `FICT-R006` for an indirect read through a helper or
+a re-export, move the read into JSX or a `$memo` computation to keep it live. For a
+one-time snapshot, use `untrack(() => counter.count())` from `fict`.
+
 Both ESM and CommonJS builds expose the same hook metadata. The package maps its root entry
 to `dist/index.fict.meta.v3.json` via `fict.exportsV3`. The schema distinguishes signals and
 memos from methods such as `usePermission().query` that callers must invoke explicitly.
@@ -98,6 +107,8 @@ Run `pnpm verify:metadata` after `pnpm build` to check the mappings and packed f
 ## Runtime Semantics
 
 - Hooks follow Fict top-level hook rules (`useX` in component/hook top-level scope)
+- Actions such as `inc()`, `toggle()` and `refresh()` take their internal state as a snapshot.
+  Read the signal explicitly in your effect to subscribe to it.
 - Effects/listeners/timers are auto-cleaned on root dispose
 - Browser hooks are SSR-safe and provide unsupported fallbacks
 - Browser globals can be injected with options like `window`, `document`, or `navigator` when needed
