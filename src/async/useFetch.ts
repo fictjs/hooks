@@ -180,7 +180,27 @@ export function useFetch<T = unknown>(
     };
 
     try {
-      const merged = mergeAbortSignals(options.init?.signal, init?.signal, controller?.signal);
+      const defaults = options.init;
+      const baseSignal = defaults?.signal;
+      const callSignal = init?.signal;
+      if (!isCurrent()) {
+        return untrack(data);
+      }
+      if (baseSignal?.aborted || callSignal?.aborted) {
+        handleAbort();
+        return untrack(data);
+      }
+
+      const resolvedInput = toValue(input as MaybeAccessor<RequestInfo | URL>);
+      if (!isCurrent()) {
+        return untrack(data);
+      }
+      // Passing an init signal to fetch overrides the signal carried by a Request.
+      const inputSignal =
+        typeof resolvedInput === 'object' && 'signal' in resolvedInput
+          ? resolvedInput.signal
+          : undefined;
+      const merged = mergeAbortSignals(inputSignal, baseSignal, callSignal, controller?.signal);
       cleanupSignal = merged.cleanup;
       requestSignal = merged.signal;
       if (requestSignal?.aborted) {
@@ -188,15 +208,7 @@ export function useFetch<T = unknown>(
         return untrack(data);
       }
       requestSignal?.addEventListener('abort', handleAbort, { once: true });
-      if (!isCurrent()) {
-        return untrack(data);
-      }
-
-      const resolvedInput = toValue(input as MaybeAccessor<RequestInfo | URL>);
-      if (!isCurrent() || requestSignal?.aborted) {
-        return untrack(data);
-      }
-      const requestInit = { ...options.init, ...init, signal: requestSignal };
+      const requestInit = { ...defaults, ...init, signal: requestSignal };
       if (!isCurrent() || requestSignal?.aborted) {
         return untrack(data);
       }
