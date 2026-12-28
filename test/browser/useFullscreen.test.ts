@@ -1,4 +1,4 @@
-import { createRoot } from '@fictjs/runtime';
+import { createEffect, createRoot } from '@fictjs/runtime';
 import { describe, expect, it, vi } from 'vitest';
 import { useFullscreen } from '../../src/browser/useFullscreen';
 
@@ -116,6 +116,52 @@ function createPrefixedFullscreenMock(api: PrefixedApi) {
 }
 
 describe('useFullscreen', () => {
+  it('toggles once without subscribing the caller to fullscreen changes', async () => {
+    const { documentMock, main } = createFullscreenMock();
+    const run = vi.fn();
+    const root = createRoot(() => {
+      const state = useFullscreen({ document: documentMock, target: main });
+      createEffect(() => {
+        run();
+        if (run.mock.calls.length === 1) void state.toggle();
+      });
+      return state;
+    });
+    try {
+      await Promise.resolve();
+      expect(root.value.isFullscreen()).toBe(true);
+      await root.value.exit();
+      expect(run).toHaveBeenCalledTimes(1);
+    } finally {
+      root.dispose();
+    }
+  });
+
+  it('does not enter fullscreen if resolving the target disposes the root', async () => {
+    const { documentMock, main } = createFullscreenMock();
+    const target = vi.fn(() => main);
+    const root = createRoot(() => useFullscreen({ document: documentMock, target }));
+    target.mockImplementationOnce(() => {
+      root.dispose();
+      return main;
+    });
+
+    await expect(root.value.enter()).resolves.toBe(false);
+    expect(main.requestFullscreen).not.toHaveBeenCalled();
+    expect(documentMock.fullscreenElement).toBeNull();
+  });
+
+  it('resolves the target once per update', () => {
+    const { documentMock, main } = createFullscreenMock();
+    const target = vi.fn(() => main);
+    const root = createRoot(() => useFullscreen({ document: documentMock, target }));
+    try {
+      expect(target).toHaveBeenCalledTimes(1);
+    } finally {
+      root.dispose();
+    }
+  });
+
   it('enters and exits fullscreen for target element', async () => {
     const { documentMock, main } = createFullscreenMock();
     const { value: state } = createRoot(() =>

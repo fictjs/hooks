@@ -1,4 +1,4 @@
-import { createEffect } from '@fictjs/runtime';
+import { createEffect, untrack } from '@fictjs/runtime';
 import { createSignal } from '@fictjs/runtime/advanced';
 import { useEventListener } from '../event/useEventListener';
 import { defaultDocument } from '../internal/env';
@@ -135,6 +135,9 @@ export function useFullscreen(options: UseFullscreenOptions = {}): UseFullscreen
 
     isSupported(isFullscreenSupported(documentRef));
     const target = resolveTargetElement(options, documentRef);
+    if (disposed) {
+      return;
+    }
     const fullscreenElement = getFullscreenElement(documentRef);
     isFullscreen(!!target && !!fullscreenElement && fullscreenElement === target);
   }
@@ -178,10 +181,7 @@ export function useFullscreen(options: UseFullscreenOptions = {}): UseFullscreen
     { passive: true }
   );
 
-  createEffect(() => {
-    resolveTargetElement(options, documentRef);
-    update();
-  });
+  createEffect(update);
 
   const enter = async (): Promise<boolean> => {
     if (disposed || !documentRef || !isSupported()) {
@@ -189,12 +189,12 @@ export function useFullscreen(options: UseFullscreenOptions = {}): UseFullscreen
     }
 
     const target = resolveTargetElement(options, documentRef) as FullscreenElement | undefined;
-    if (!target) {
+    if (disposed || !target) {
       return false;
     }
 
     const request = resolveRequestMethod(target);
-    if (!request) {
+    if (disposed || !request) {
       return false;
     }
 
@@ -270,8 +270,8 @@ export function useFullscreen(options: UseFullscreenOptions = {}): UseFullscreen
   return {
     isSupported,
     isFullscreen,
-    enter,
-    exit,
-    toggle
+    enter: () => untrack(enter),
+    exit: () => untrack(exit),
+    toggle: () => untrack(toggle)
   };
 }
