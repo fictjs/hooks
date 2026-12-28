@@ -33,11 +33,11 @@ pnpm add @fictjs/hooks @fictjs/runtime
 - Runtime consumers: Node.js >= 18
 - Repository development/build/test: Node.js `^22.18.0 || >=24.11.0` (the supported range of the build toolchain)
 - Release publishing: Node.js 24.11 or newer
-- Peer dependency: `@fictjs/runtime@^0.39.0`
+- Peer dependency: `@fictjs/runtime@^0.40.0`
 
 ## Quick Start
 
-In a Fict 0.39 application, keep `fict`, the build plugin and the runtime on the same 0.39 release line. With the Fict Vite or Webpack plugin enabled, mount this component into an element with `id="app"`.
+In a Fict 0.40 application, keep `fict`, the build plugin and the runtime on the same 0.40 release line. With the Fict Vite or Webpack plugin enabled, mount this component into an element with `id="app"`.
 
 ```tsx
 import { render } from 'fict';
@@ -68,7 +68,7 @@ the value read during setup.
 
 ## Fict Metadata
 
-Fict 0.39 recognizes reactive properties on hook results, including destructured aliases.
+Fict 0.40 recognizes reactive properties on hook results, including destructured aliases.
 In JavaScript JSX the plugin can unwrap `counter.count` automatically. In TSX, call accessors
 explicitly so TypeScript sees a renderable value. Both forms below track the same signal.
 

@@ -38,17 +38,17 @@ importers:
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.17.0(jiti@2.6.1))
       '@fictjs/compiler':
-        specifier: ^0.39.0
-        version: 0.39.0
+        specifier: ^0.40.0
+        version: 0.40.0
       '@fictjs/runtime':
-        specifier: ^0.39.0
-        version: 0.39.0
+        specifier: ^0.40.0
+        version: 0.40.0
       '@fictjs/ssr':
-        specifier: ^0.39.0
-        version: 0.39.0(@fictjs/runtime@0.39.0)(fict@0.39.0)
+        specifier: ^0.40.0
+        version: 0.40.0(@fictjs/runtime@0.40.0)(fict@0.40.0)
       '@fictjs/vite-plugin':
-        specifier: ^0.39.0
-        version: 0.39.0(vite@7.3.8(@types/node@25.2.2)(jiti@2.6.1)(yaml@2.9.0))
+        specifier: ^0.40.0
+        version: 0.40.0(vite@7.3.8(@types/node@25.2.2)(jiti@2.6.1)(yaml@2.9.0))
       '@types/node':
         specifier: ^25.2.2
         version: 25.2.2
@@ -62,8 +62,8 @@ importers:
         specifier: ^10.17.0
         version: 10.17.0(jiti@2.6.1)
       fict:
-        specifier: ^0.39.0
-        version: 0.39.0(@fictjs/ssr@0.39.0)
+        specifier: ^0.40.0
+        version: 0.40.0(@fictjs/ssr@0.40.0)
       husky:
         specifier: ^9.1.7
         version: 9.1.7
@@ -454,74 +454,74 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@fictjs/compiler-darwin-arm64@0.39.0':
-    resolution: {integrity: sha512-XCTZ2QQtjmkFWPSTExBTvo9dlVud4sReoZueiVeyiKj+dQb/B8NhvRELhdBDhdWrO5qLWv+QUSiavOOe+v1E8Q==}
+  '@fictjs/compiler-darwin-arm64@0.40.0':
+    resolution: {integrity: sha512-LXwc2x5SiYlgKc+vzNWmXWbXxSLD/Jf/tTvktOVJypvX9poNPKWow4omMLKSz7H/365LR73VS1SWrEV4royPuQ==}
     engines: {node: '>=22.18.0'}
     cpu: [arm64]
     os: [darwin]
 
-  '@fictjs/compiler-darwin-x64@0.39.0':
-    resolution: {integrity: sha512-euoHIB6ormaIo60D+mBREpMh0xdVwxKQfGuc4CxzLk6v7i7zlkvayRFKg1a0Ka4BuEX+AjHJehqi73JdcBmOVA==}
+  '@fictjs/compiler-darwin-x64@0.40.0':
+    resolution: {integrity: sha512-BHj42C3xdla2pUHudJCTSwWgY+o6ymLfbS6pXIVg8BYbwsO96MqYHnmTAXNxONKWc7t6jh/y9/KAMJuYwmciOQ==}
     engines: {node: '>=22.18.0'}
     cpu: [x64]
     os: [darwin]
 
-  '@fictjs/compiler-linux-arm64-gnu@0.39.0':
-    resolution: {integrity: sha512-mfFSKgOF0oPLp+pBIiboT/AC7dCKtgUq2ceotyNXKD7qtF+ufbcEzjZS9Jh2M4FeU4nzF9GMOkhilJOxLIc8+w==}
+  '@fictjs/compiler-linux-arm64-gnu@0.40.0':
+    resolution: {integrity: sha512-iump2BZkx4eXikfsqSMKsqrDtxgRAV4idJjOP/OM6HYv0dYW/9xVSzdO0q2h7DXparsiZ5mtL5d7GS5PipH+VA==}
     engines: {node: '>=22.18.0'}
     cpu: [arm64]
     os: [linux]
 
-  '@fictjs/compiler-linux-arm64-musl@0.39.0':
-    resolution: {integrity: sha512-NaOdertli9mDBGvzmjGUbvsc0y2SJvqzS9Z9PBUASjHN6issu87S/s7NTQ7dy7hGzMc4CK3r1xYMwmNi1nId/A==}
+  '@fictjs/compiler-linux-arm64-musl@0.40.0':
+    resolution: {integrity: sha512-d8CzwKzPm/jxpyH1lMJIxwoycA2ijoE1Hs0zbbKBkVnF9pXXxTRnfHln8dE5/dpugJZasZriqFZb1ZgFrc3YZw==}
     engines: {node: '>=22.18.0'}
     cpu: [arm64]
     os: [linux]
 
-  '@fictjs/compiler-linux-x64-gnu@0.39.0':
-    resolution: {integrity: sha512-MqwyD54Xh72/DF51UsNSiTX+I00BF/tsS8TV3+QZodU/kkPjV5NGomhJjpiOpyfVdrqHL5LkptaZ4RE0UgjmMQ==}
+  '@fictjs/compiler-linux-x64-gnu@0.40.0':
+    resolution: {integrity: sha512-1PpNoyVrv27fiL9ekU4bN7tc1MsZwm74hQSWT1wXoEIFy0dvGjbZSQeqYwbk6J9RWFAsdrE0wXSXRWpyuOz+DA==}
     engines: {node: '>=22.18.0'}
     cpu: [x64]
     os: [linux]
 
-  '@fictjs/compiler-linux-x64-musl@0.39.0':
-    resolution: {integrity: sha512-rLB1xaKId9vea9wMHxNlegxKIxMAftOhTE8gekIb05v5yQweJAsoUIuS0yun/2AjpJdAQNlAcLyrii/BXXAM8w==}
+  '@fictjs/compiler-linux-x64-musl@0.40.0':
+    resolution: {integrity: sha512-Q9gnNokqfLhJiQseQLVbIf87B/kcEcdbVzQ9NVBamKCEeIsxVbBuHYYt5wbR7hZ0zcGbRPifXVlAu9dpKPq+qA==}
     engines: {node: '>=22.18.0'}
     cpu: [x64]
     os: [linux]
 
-  '@fictjs/compiler-win32-arm64-msvc@0.39.0':
-    resolution: {integrity: sha512-Rb+6mcZjncgT6NvqmctC/08PKt8+i0FibUBM3Vb22qtkvPWH+2oMEYIgckHq0Bs8Kl/Nj5hzCxqEXQ4u4Ayapg==}
+  '@fictjs/compiler-win32-arm64-msvc@0.40.0':
+    resolution: {integrity: sha512-ah6KWWD7Wewh5gWCqo/u5bIHcJa1Es7qioSwof4G1FA0Z7aAXiZqAaQhGuic6d9nrihPmiQ2JER+S3NkDeD8iQ==}
     engines: {node: '>=22.18.0'}
     cpu: [arm64]
     os: [win32]
 
-  '@fictjs/compiler-win32-x64-msvc@0.39.0':
-    resolution: {integrity: sha512-kdvPgHe+N96eB3PMRHUaMh7bIV213pHkJcsHGZtsczHOAOCscSiWI2RwH269EWv/4dHlG/HP3OLHFjVIwSAhSw==}
+  '@fictjs/compiler-win32-x64-msvc@0.40.0':
+    resolution: {integrity: sha512-H3mzvXfXaGD4isRWU40d5PedL/6bnS8qdhkufZMMIhx1h+9dDE7NgxuupxsZkPI55plKNi9QnAZ3wbcKZ8QWBQ==}
     engines: {node: '>=22.18.0'}
     cpu: [x64]
     os: [win32]
 
-  '@fictjs/compiler@0.39.0':
-    resolution: {integrity: sha512-U2f4MlSrRnBfESrQelN2/BTJusV7AU0RV8st5crUXJTcLquPOn/op/9zaJRh5UaAP6c5425w5Sb8VZiIBbNHzw==}
+  '@fictjs/compiler@0.40.0':
+    resolution: {integrity: sha512-K0digMCpv2PfO2rIFeSb3hT+Xnhf9amFoeRcpLA11i3QBUOaUrLI+Jy0jtD7Bttx37coUClrjS38IIq09AAVUA==}
 
-  '@fictjs/runtime@0.39.0':
-    resolution: {integrity: sha512-I+LdvCIhDismTceqXSp60CgGee11q53WBtbIWfmXsCr+fZBJoHyjT3uqQ8MKaDQC/iQgd6FFioUbOkxQBc0HVw==}
+  '@fictjs/runtime@0.40.0':
+    resolution: {integrity: sha512-bX/+55QbXSLIHzJXtTqRZjedC2vbMq8ow5uIhiBGWuiKfXgJb0OEZxK9TTiNj4DioWcpJNXD9BOBMl6W4bhGAQ==}
 
-  '@fictjs/ssr@0.39.0':
-    resolution: {integrity: sha512-dkFdqbdc9e5dbyGA7bs+Zy73WSynawJh8lq5srwrLctomJqjGuSA/S/2YkHHaeoPuFpkLK2mPUXVDU7wQKW7hw==}
+  '@fictjs/ssr@0.40.0':
+    resolution: {integrity: sha512-h12WEX86niF1mqbq5gJKze5YK+/FtNJDxlMt2xH1DAjQjbvrLsGkBzXO7BmxhZ3lWRa/u1qWC9bTMrx5P3Pq4g==}
     peerDependencies:
-      '@fictjs/runtime': ^0.39.0
+      '@fictjs/runtime': ^0.40.0
       canvas: '>=2'
-      fict: ^0.39.0
+      fict: ^0.40.0
     peerDependenciesMeta:
       canvas:
         optional: true
       fict:
         optional: true
 
-  '@fictjs/vite-plugin@0.39.0':
-    resolution: {integrity: sha512-eb4720bGIrJQ5h/DJ9GDrbRoqNzvo0uyo64sjX0XtFVa23fD2rfQoFUx0+06e1ELgxQPHdYwOWgQVyXNRXFHTw==}
+  '@fictjs/vite-plugin@0.40.0':
+    resolution: {integrity: sha512-Sb+o/tuRqfCNrEB0afXybvTBxIp9UdXXCBJGN8Z/O5DYif8KCl+cK9y4OxdtO/5lkL/0aZWGTHYEqU6kRNzZwA==}
     peerDependencies:
       vite: '>=7.0.0'
 
@@ -1412,11 +1412,11 @@ packages:
   fflate@0.8.3:
     resolution: {integrity: sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA==}
 
-  fict@0.39.0:
-    resolution: {integrity: sha512-pLrLy3o/Qu+OptR0cGS0HFze9GspYDeJ0w6q3b50wETEKw7V2tUpCgWfCGhSwDnTHHyhkjqANa33oWLSNAtRZg==}
+  fict@0.40.0:
+    resolution: {integrity: sha512-9MP27EotH08fij7AqZfrCiHGYgwCWjF6Da/obKB4vO+7t75Iwp4ygInsgOT4y7FUlhU8PqsSQGNqMrxQQcyapw==}
     peerDependencies:
-      '@fictjs/router': '>=0.39.0'
-      '@fictjs/ssr': '>=0.39.0'
+      '@fictjs/router': '>=0.40.0'
+      '@fictjs/ssr': '>=0.40.0'
     peerDependenciesMeta:
       '@fictjs/router':
         optional: true
@@ -2758,58 +2758,58 @@ snapshots:
 
   '@exodus/bytes@1.11.0': {}
 
-  '@fictjs/compiler-darwin-arm64@0.39.0':
+  '@fictjs/compiler-darwin-arm64@0.40.0':
     optional: true
 
-  '@fictjs/compiler-darwin-x64@0.39.0':
+  '@fictjs/compiler-darwin-x64@0.40.0':
     optional: true
 
-  '@fictjs/compiler-linux-arm64-gnu@0.39.0':
+  '@fictjs/compiler-linux-arm64-gnu@0.40.0':
     optional: true
 
-  '@fictjs/compiler-linux-arm64-musl@0.39.0':
+  '@fictjs/compiler-linux-arm64-musl@0.40.0':
     optional: true
 
-  '@fictjs/compiler-linux-x64-gnu@0.39.0':
+  '@fictjs/compiler-linux-x64-gnu@0.40.0':
     optional: true
 
-  '@fictjs/compiler-linux-x64-musl@0.39.0':
+  '@fictjs/compiler-linux-x64-musl@0.40.0':
     optional: true
 
-  '@fictjs/compiler-win32-arm64-msvc@0.39.0':
+  '@fictjs/compiler-win32-arm64-msvc@0.40.0':
     optional: true
 
-  '@fictjs/compiler-win32-x64-msvc@0.39.0':
+  '@fictjs/compiler-win32-x64-msvc@0.40.0':
     optional: true
 
-  '@fictjs/compiler@0.39.0':
+  '@fictjs/compiler@0.40.0':
     dependencies:
       '@oxc-project/runtime': 0.139.0
     optionalDependencies:
-      '@fictjs/compiler-darwin-arm64': 0.39.0
-      '@fictjs/compiler-darwin-x64': 0.39.0
-      '@fictjs/compiler-linux-arm64-gnu': 0.39.0
-      '@fictjs/compiler-linux-arm64-musl': 0.39.0
-      '@fictjs/compiler-linux-x64-gnu': 0.39.0
-      '@fictjs/compiler-linux-x64-musl': 0.39.0
-      '@fictjs/compiler-win32-arm64-msvc': 0.39.0
-      '@fictjs/compiler-win32-x64-msvc': 0.39.0
+      '@fictjs/compiler-darwin-arm64': 0.40.0
+      '@fictjs/compiler-darwin-x64': 0.40.0
+      '@fictjs/compiler-linux-arm64-gnu': 0.40.0
+      '@fictjs/compiler-linux-arm64-musl': 0.40.0
+      '@fictjs/compiler-linux-x64-gnu': 0.40.0
+      '@fictjs/compiler-linux-x64-musl': 0.40.0
+      '@fictjs/compiler-win32-arm64-msvc': 0.40.0
+      '@fictjs/compiler-win32-x64-msvc': 0.40.0
 
-  '@fictjs/runtime@0.39.0': {}
+  '@fictjs/runtime@0.40.0': {}
 
-  '@fictjs/ssr@0.39.0(@fictjs/runtime@0.39.0)(fict@0.39.0)':
+  '@fictjs/ssr@0.40.0(@fictjs/runtime@0.40.0)(fict@0.40.0)':
     dependencies:
-      '@fictjs/runtime': 0.39.0
+      '@fictjs/runtime': 0.40.0
       css-select: 7.0.0
       cssomnom: 0.1.13
       htmlparser2: 12.0.0
       uhyphen: 0.2.0
     optionalDependencies:
-      fict: 0.39.0(@fictjs/ssr@0.39.0)
+      fict: 0.40.0(@fictjs/ssr@0.40.0)
 
-  '@fictjs/vite-plugin@0.39.0(vite@7.3.8(@types/node@25.2.2)(jiti@2.6.1)(yaml@2.9.0))':
+  '@fictjs/vite-plugin@0.40.0(vite@7.3.8(@types/node@25.2.2)(jiti@2.6.1)(yaml@2.9.0))':
     dependencies:
-      '@fictjs/compiler': 0.39.0
+      '@fictjs/compiler': 0.40.0
       '@jridgewell/remapping': 2.3.5
       magic-string: 0.30.21
       vite: 7.3.8(@types/node@25.2.2)(jiti@2.6.1)(yaml@2.9.0)
@@ -3678,11 +3678,11 @@ snapshots:
 
   fflate@0.8.3: {}
 
-  fict@0.39.0(@fictjs/ssr@0.39.0):
+  fict@0.40.0(@fictjs/ssr@0.40.0):
     dependencies:
-      '@fictjs/runtime': 0.39.0
+      '@fictjs/runtime': 0.40.0
     optionalDependencies:
-      '@fictjs/ssr': 0.39.0(@fictjs/runtime@0.39.0)(fict@0.39.0)
+      '@fictjs/ssr': 0.40.0(@fictjs/runtime@0.40.0)(fict@0.40.0)
 
   figures@3.2.0:
     dependencies:
