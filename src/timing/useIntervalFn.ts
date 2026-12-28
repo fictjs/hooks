@@ -1,3 +1,4 @@
+import { untrack } from '@fictjs/runtime';
 import { createSignal } from '@fictjs/runtime/advanced';
 import { tryOnDestroy } from '../internal/lifecycle';
 import { toValue, type MaybeAccessor } from '../internal/value';
@@ -78,7 +79,7 @@ export function useIntervalFn(
       }
       return;
     }
-    if (currentGeneration === generation && pending()) {
+    if (currentGeneration === generation && untrack(pending)) {
       timer = nextTimer;
     }
   };

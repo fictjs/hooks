@@ -1,3 +1,4 @@
+import { untrack } from '@fictjs/runtime';
 import { createSignal } from '@fictjs/runtime/advanced';
 import { tryOnDestroy } from '../internal/lifecycle';
 import { toValue, type MaybeAccessor } from '../internal/value';
@@ -84,13 +85,13 @@ export function useTimeoutFn(
       }
       return;
     }
-    if (currentGeneration === generation && pending()) {
+    if (currentGeneration === generation && untrack(pending)) {
       timer = nextTimer;
     }
   };
 
   const flush = () => {
-    if (disposed || !pending()) {
+    if (disposed || !untrack(pending)) {
       return;
     }
     cancel();

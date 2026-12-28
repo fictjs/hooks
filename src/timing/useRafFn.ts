@@ -1,3 +1,4 @@
+import { untrack } from '@fictjs/runtime';
 import { createSignal } from '@fictjs/runtime/advanced';
 import { defaultWindow } from '../internal/env';
 import { tryOnDestroy } from '../internal/lifecycle';
@@ -25,7 +26,8 @@ export function useRafFn(
   const windowRef = options.window === undefined ? defaultWindow : options.window;
   let disposed = false;
   const canRequestFrame = () => !disposed && typeof windowRef?.requestAnimationFrame === 'function';
-  const active = createSignal((options.immediate ?? true) && canRequestFrame());
+  const immediate = (options.immediate ?? true) && canRequestFrame();
+  const active = createSignal(immediate);
 
   let rafId: number | undefined;
   const loopState = { generation: 0 };
@@ -149,14 +151,14 @@ export function useRafFn(
     stopLoop();
   });
 
-  if (active()) {
+  if (immediate) {
     loopState.generation += 1;
-    schedule(loopState.generation);
+    untrack(() => schedule(loopState.generation));
   }
 
   return {
     active,
-    start,
+    start: () => untrack(start),
     stop
   };
 }

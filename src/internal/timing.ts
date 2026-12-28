@@ -1,3 +1,4 @@
+import { untrack } from '@fictjs/runtime';
 import { createSignal } from '@fictjs/runtime/advanced';
 import { tryOnDestroy } from './lifecycle';
 
@@ -260,7 +261,7 @@ export function createDebouncedFn<T extends Procedure>(
   };
 
   const flush = () => {
-    if (!disposed && pending()) {
+    if (!disposed && untrack(pending)) {
       invoke();
     }
   };
