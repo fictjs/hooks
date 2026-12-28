@@ -50,6 +50,51 @@ describe('usePermission', () => {
     expect(await state.query()).toBeNull();
   });
 
+  it('reads the permission accessor once on setup', () => {
+    const source = vi.fn(() => 'camera');
+    const root = createRoot(() => usePermission(source, { navigator: null }));
+    try {
+      expect(source).toHaveBeenCalledTimes(1);
+    } finally {
+      root.dispose();
+    }
+  });
+
+  it('tracks changing getters on the same descriptor and rejects the old status', async () => {
+    const camera = new MockPermissionStatus('camera', 'granted');
+    const mic = new MockPermissionStatus('microphone', 'prompt');
+    const name = createSignal<PermissionName>('camera');
+    const descriptor = {
+      get name() {
+        return name();
+      }
+    };
+    const query = vi.fn(async (permission: PermissionDescriptor) =>
+      permission.name === 'camera' ? camera : mic
+    );
+    const root = createRoot(() =>
+      usePermission(descriptor, { navigator: { permissions: { query } } })
+    );
+    try {
+      await Promise.resolve();
+      expect(root.value.state()).toBe('granted');
+      name('microphone');
+      camera.update('denied');
+      expect(root.value.state()).toBe('granted');
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(query).toHaveBeenCalledTimes(2);
+      expect(query.mock.calls[1]![0]).toBe(descriptor);
+      expect(root.value.state()).toBe('prompt');
+      camera.update('denied');
+      expect(root.value.state()).toBe('prompt');
+      mic.update('granted');
+      expect(root.value.state()).toBe('granted');
+    } finally {
+      root.dispose();
+    }
+  });
+
   it('queries permission and syncs state on change event', async () => {
     const status = new MockPermissionStatus('notifications', 'granted');
     const navigatorRef = {

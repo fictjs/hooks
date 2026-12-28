@@ -25,3 +25,5 @@ function usePermission(
 
 - Supports string permission names and full descriptors.
 - Listens to `PermissionStatus` `change` events and updates automatically.
+- A descriptor can expose reactive getters. When a permission field changes, the hook
+  ignores events from the old permission and queries the new one if `immediate` is enabled.

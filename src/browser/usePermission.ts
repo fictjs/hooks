@@ -36,18 +36,29 @@ const permissionDescriptorKeys = [
   'userVisibleOnly'
 ] as const;
 
-function normalizePermission(input: PermissionInput): PermissionDescriptor {
-  if (typeof input === 'string') {
-    return { name: input as PermissionName };
-  }
-  return input;
+interface PermissionSnapshot {
+  descriptor: PermissionDescriptor;
+  values: Map<string, unknown>;
 }
 
-function isSamePermission(a: PermissionDescriptor, b: PermissionDescriptor): boolean {
-  const keys = new Set([...permissionDescriptorKeys, ...Object.keys(a), ...Object.keys(b)]);
-  return [...keys].every((key) =>
-    Object.is(Reflect.get(a as object, key), Reflect.get(b as object, key))
-  );
+function snapshotPermission(input: PermissionInput): PermissionSnapshot {
+  const descriptor = typeof input === 'string' ? { name: input as PermissionName } : input;
+  // Keep the original descriptor for the browser, but compare the values observed
+  // at query time. Both references can otherwise expose the same updated getters.
+  const keys = new Set([...permissionDescriptorKeys, ...Object.keys(descriptor)]);
+  const values = new Map<string, unknown>();
+  for (const key of keys) {
+    values.set(key, Reflect.get(descriptor, key));
+  }
+  return { descriptor, values };
+}
+
+function isSamePermission(a: PermissionSnapshot, b: PermissionSnapshot): boolean {
+  if (a.values.size !== b.values.size) return false;
+  for (const [key, value] of a.values) {
+    if (!b.values.has(key) || !Object.is(value, b.values.get(key))) return false;
+  }
+  return true;
 }
 
 /**
@@ -68,26 +79,26 @@ export function usePermission(
   const state = createSignal<PermissionState>(initialState);
 
   const readPermission = () =>
-    normalizePermission(toValue(permission as MaybeAccessor<PermissionInput>));
-  const activePermission = { current: readPermission() };
-  let initialized = false;
+    snapshotPermission(toValue(permission as MaybeAccessor<PermissionInput>));
+  const activePermission: { current?: PermissionSnapshot } = {};
   let cleanup = () => {};
   let queryId = 0;
   let disposed = false;
 
   const syncPermission = () => {
     const nextPermission = readPermission();
-    const changed = !isSamePermission(activePermission.current, nextPermission);
+    const changed =
+      !activePermission.current || !isSamePermission(activePermission.current, nextPermission);
     if (changed) {
       queryId += 1;
       cleanup();
       activePermission.current = nextPermission;
       state(initialState);
     }
-    return { permission: activePermission.current, changed };
+    return { permission: nextPermission, changed };
   };
 
-  const bindStatus = (nextStatus: PermissionStatus, statusPermission: PermissionDescriptor) => {
+  const bindStatus = (nextStatus: PermissionStatus, statusPermission: PermissionSnapshot) => {
     cleanup();
     state(nextStatus.state);
 
@@ -110,7 +121,7 @@ export function usePermission(
   };
 
   const queryPermission = async (
-    currentPermission: PermissionDescriptor
+    currentPermission: PermissionSnapshot
   ): Promise<PermissionStatus | null> => {
     if (disposed) {
       return null;
@@ -126,7 +137,7 @@ export function usePermission(
     isSupported(true);
 
     try {
-      const nextStatus = await navigatorRef.permissions.query(currentPermission);
+      const nextStatus = await navigatorRef.permissions.query(currentPermission.descriptor);
       if (disposed || currentQueryId !== queryId) {
         return null;
       }
@@ -150,11 +161,8 @@ export function usePermission(
 
   createEffect(() => {
     const current = syncPermission();
-    if (!initialized || current.changed) {
-      initialized = true;
-      if (options.immediate ?? true) {
-        void queryPermission(current.permission);
-      }
+    if (current.changed && (options.immediate ?? true)) {
+      void queryPermission(current.permission);
     }
   });
 
