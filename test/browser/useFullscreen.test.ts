@@ -151,6 +151,45 @@ describe('useFullscreen', () => {
     expect(documentMock.fullscreenElement).toBeNull();
   });
 
+  it('does not publish an event update if target resolution disposes the owner', () => {
+    const { documentMock, main } = createFullscreenMock();
+    const target = vi.fn(() => main);
+    const root = createRoot(() => useFullscreen({ document: documentMock, target }));
+    documentMock.fullscreenElement = main;
+    target.mockImplementationOnce(() => {
+      root.dispose();
+      return main;
+    });
+
+    documentMock.dispatchEvent(new Event('fullscreenchange'));
+    expect(root.value.isFullscreen()).toBe(false);
+    expect(target).toHaveBeenCalledTimes(2);
+  });
+
+  it('uses the ambient document when no fullscreen API is installed', async () => {
+    const root = createRoot(() => useFullscreen());
+    try {
+      expect(root.value.isSupported()).toBe(false);
+      await expect(root.value.toggle()).resolves.toBe(false);
+    } finally {
+      root.dispose();
+    }
+  });
+
+  it('skips auto-exit when the target has already been detached', () => {
+    const { documentMock, main } = createFullscreenMock();
+    const target = { current: main as Element | null };
+    documentMock.fullscreenElement = main;
+    const root = createRoot(() =>
+      useFullscreen({ document: documentMock, target, autoExit: true })
+    );
+    expect(root.value.isFullscreen()).toBe(true);
+    target.current = null;
+    root.dispose();
+    expect(documentMock.exitFullscreen).not.toHaveBeenCalled();
+    expect(root.value.isFullscreen()).toBe(false);
+  });
+
   it('resolves the target once per update', () => {
     const { documentMock, main } = createFullscreenMock();
     const target = vi.fn(() => main);

@@ -93,11 +93,8 @@ function resolveExitMethod(
 
 function resolveTargetElement(
   options: UseFullscreenOptions,
-  documentRef: FullscreenDocument | null
+  documentRef: FullscreenDocument
 ): Element | undefined {
-  if (!documentRef) {
-    return undefined;
-  }
   if (options.target === null) {
     return undefined;
   }
@@ -113,9 +110,8 @@ function resolveTargetElement(
  * @fictReturn { isSupported: 'signal', isFullscreen: 'signal' }
  */
 export function useFullscreen(options: UseFullscreenOptions = {}): UseFullscreenReturn {
-  const documentRef = (
-    options.document === undefined ? defaultDocument : options.document
-  ) as FullscreenDocument | null;
+  const documentRef: FullscreenDocument | null | undefined =
+    options.document === undefined ? defaultDocument : options.document;
 
   const isSupported = createSignal(isFullscreenSupported(documentRef));
   const isFullscreen = createSignal(false);
