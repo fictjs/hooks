@@ -1,3 +1,4 @@
+import { untrack } from '@fictjs/runtime';
 import { createSignal } from '@fictjs/runtime/advanced';
 
 export interface UseToggleReturn {
@@ -19,7 +20,7 @@ export function useToggle(initial = false): UseToggleReturn {
   return {
     value,
     toggle() {
-      value(!value());
+      value(!untrack(value));
     },
     set(next) {
       value(next);

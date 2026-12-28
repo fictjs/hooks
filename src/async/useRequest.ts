@@ -1,3 +1,4 @@
+import { untrack } from '@fictjs/runtime';
 import { createSignal } from '@fictjs/runtime/advanced';
 import { isClient } from '../internal/env';
 import { tryOnDestroy } from '../internal/lifecycle';
@@ -310,9 +311,9 @@ export function useRequest<TData, TParams extends unknown[] = []>(
   };
 
   const refresh = async () => {
-    const currentParams = params() ?? options.defaultParams;
+    const currentParams = untrack(params) ?? options.defaultParams;
     if (!currentParams) {
-      return data();
+      return untrack(data);
     }
     return runAsync(...currentParams);
   };
@@ -323,7 +324,9 @@ export function useRequest<TData, TParams extends unknown[] = []>(
     }
 
     const next =
-      typeof value === 'function' ? (value as (prev: TData | undefined) => TData)(data()) : value;
+      typeof value === 'function'
+        ? (value as (prev: TData | undefined) => TData)(untrack(data))
+        : value;
     if (disposed) {
       return;
     }

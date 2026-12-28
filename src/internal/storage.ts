@@ -1,3 +1,4 @@
+import { untrack } from '@fictjs/runtime';
 import { createSignal } from '@fictjs/runtime/advanced';
 import { defaultWindow } from './env';
 import { tryOnDestroy } from './lifecycle';
@@ -115,13 +116,6 @@ function safeCall(onError: ((error: unknown) => void) | undefined, error: unknow
   onError(error);
 }
 
-function resolveNextValue<T>(next: T | ((prev: T) => T), prev: T): T {
-  if (typeof next === 'function') {
-    return (next as (prev: T) => T)(prev);
-  }
-  return next;
-}
-
 export function createStorageHook<T>(
   storage: Storage | undefined,
   key: string,
@@ -184,8 +178,7 @@ export function createStorageHook<T>(
   };
 
   const set = (next: T | ((prev: T) => T)) => {
-    const prev = state();
-    const value = resolveNextValue(next, prev);
+    const value = typeof next === 'function' ? (next as (prev: T) => T)(untrack(state)) : next;
 
     if (value === undefined) {
       if (!storage) {

@@ -51,10 +51,10 @@ export function useCounter(initial = 0, options: UseCounterOptions = {}): UseCou
       setCount(next);
     },
     inc(delta = 1) {
-      setCount(count() + delta);
+      setCount(untrack(countSignal) + delta);
     },
     dec(delta = 1) {
-      setCount(count() - delta);
+      setCount(untrack(countSignal) - delta);
     },
     reset() {
       setCount(start);
