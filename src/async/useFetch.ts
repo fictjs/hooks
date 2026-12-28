@@ -1,3 +1,4 @@
+import { untrack } from '@fictjs/runtime';
 import { createSignal } from '@fictjs/runtime/advanced';
 import { tryOnDestroy } from '../internal/lifecycle';
 import { toValue, type MaybeAccessor } from '../internal/value';
@@ -125,180 +126,129 @@ export function useFetch<T = unknown>(
   const fetcher = options.fetch ?? fetch;
   const parse = options.parse ?? defaultParse<T>;
 
-  let requestId = 0;
-  let activeRequestId: number | null = null;
-  let controller: AbortController | undefined;
   let cancelActiveRequest: (() => void) | undefined;
   let disposed = false;
 
   const abort = () => {
-    if (activeRequestId == null) {
+    const cancel = cancelActiveRequest;
+    if (!cancel) {
       return;
     }
-
-    requestId += 1;
-    activeRequestId = null;
-    const currentController = controller;
-    const currentCancelRequest = cancelActiveRequest;
-    controller = undefined;
     cancelActiveRequest = undefined;
     aborted(true);
     isLoading(false);
-    currentCancelRequest?.();
-    currentController?.abort();
+    cancel();
   };
 
   const execute = async (init?: RequestInit): Promise<T | null> => {
     if (disposed) {
-      return data();
+      return untrack(data);
     }
 
-    abort();
-    const id = ++requestId;
-    activeRequestId = id;
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : undefined;
+    let settleAbort!: () => void;
+    const canceled = new Promise<typeof FETCH_ABORTED>((resolve) => {
+      settleAbort = () => resolve(FETCH_ABORTED);
+    });
+    const cancel = () => {
+      settleAbort();
+      controller?.abort();
+    };
+    const isCurrent = () => cancelActiveRequest === cancel;
+
+    // An abort listener can synchronously call execute() or dispose the root.
+    // Claim the request first so the listener's newer operation always wins.
+    const previous = cancelActiveRequest;
+    cancelActiveRequest = cancel;
+    previous?.();
+    if (!isCurrent()) {
+      return untrack(data);
+    }
+
     error(null);
     isLoading(true);
     aborted(false);
 
-    const currentController =
-      typeof AbortController !== 'undefined' ? new AbortController() : undefined;
-    controller = currentController;
     let cleanupSignal = () => {};
-    let cleanupAbortListener = () => {};
     let requestSignal: AbortSignal | undefined;
-    let resolveCanceledRequest = () => {};
-    const canceledRequest = new Promise<typeof FETCH_ABORTED>((resolve) => {
-      resolveCanceledRequest = () => resolve(FETCH_ABORTED);
-    });
-    cancelActiveRequest = resolveCanceledRequest;
+    const handleAbort = () => {
+      if (isCurrent()) {
+        aborted(true);
+        isLoading(false);
+      }
+      settleAbort();
+    };
 
     try {
-      const mergedSignal = mergeAbortSignals(
-        options.init?.signal,
-        init?.signal,
-        currentController?.signal
-      );
-      cleanupSignal = mergedSignal.cleanup;
-      requestSignal = mergedSignal.signal;
-      const abortPromise = requestSignal
-        ? new Promise<typeof FETCH_ABORTED>((resolve) => {
-            const handleAbort = () => {
-              if (id === requestId) {
-                aborted(true);
-                isLoading(false);
-              }
-              resolve(FETCH_ABORTED);
-            };
-
-            if (requestSignal!.aborted) {
-              handleAbort();
-              return;
-            }
-
-            requestSignal!.addEventListener('abort', handleAbort, { once: true });
-            cleanupAbortListener = () => {
-              requestSignal!.removeEventListener('abort', handleAbort);
-              cleanupAbortListener = () => {};
-            };
-          })
-        : undefined;
-      const raceAbort = <Value>(promise: Promise<Value>) =>
-        Promise.race<Value | typeof FETCH_ABORTED>([
-          promise,
-          canceledRequest,
-          ...(abortPromise ? [abortPromise] : [])
-        ]);
-
-      if (disposed || id !== requestId || requestSignal?.aborted) {
-        return data();
+      const merged = mergeAbortSignals(options.init?.signal, init?.signal, controller?.signal);
+      cleanupSignal = merged.cleanup;
+      requestSignal = merged.signal;
+      if (requestSignal?.aborted) {
+        handleAbort();
+        return untrack(data);
+      }
+      requestSignal?.addEventListener('abort', handleAbort, { once: true });
+      if (!isCurrent()) {
+        return untrack(data);
       }
 
       const resolvedInput = toValue(input as MaybeAccessor<RequestInfo | URL>);
-      if (disposed || id !== requestId || requestSignal?.aborted) {
-        return data();
+      if (!isCurrent() || requestSignal?.aborted) {
+        return untrack(data);
+      }
+      const requestInit = { ...options.init, ...init, signal: requestSignal };
+      if (!isCurrent() || requestSignal?.aborted) {
+        return untrack(data);
       }
 
-      const response = await raceAbort(
-        fetcher(resolvedInput, {
-          ...options.init,
-          ...init,
-          signal: mergedSignal.signal
-        })
-      );
-
-      if (response === FETCH_ABORTED) {
+      const response = await Promise.race([fetcher(resolvedInput, requestInit), canceled]);
+      if (response === FETCH_ABORTED || !isCurrent() || requestSignal?.aborted) {
         return data();
       }
-
-      if (id !== requestId) {
-        return data();
-      }
-
-      if (mergedSignal.signal?.aborted) {
-        aborted(true);
-        return data();
-      }
-
       status(response.status);
-
       if (!response.ok) {
         throw new Error(`Fetch failed with status ${response.status}`);
       }
 
-      const parsed = await raceAbort(parse(response));
-      if (parsed === FETCH_ABORTED) {
-        return data();
-      }
-      if (id !== requestId) {
-        return data();
-      }
-      if (mergedSignal.signal?.aborted) {
-        aborted(true);
+      const parsed = await Promise.race([parse(response), canceled]);
+      if (parsed === FETCH_ABORTED || !isCurrent() || requestSignal?.aborted) {
         return data();
       }
       data(parsed);
       return parsed;
     } catch (err) {
-      if (id !== requestId) {
-        return data();
+      if (!isCurrent()) {
+        return untrack(data);
       }
 
       if (requestSignal?.aborted || isAbortError(err)) {
         aborted(true);
-        return data();
+        return untrack(data);
       }
 
       error(err);
       options.onError?.(err);
-      return data();
+      return untrack(data);
     } finally {
-      cleanupAbortListener();
+      requestSignal?.removeEventListener('abort', handleAbort);
       cleanupSignal();
-      if (controller === currentController) {
-        controller = undefined;
-      }
-      if (cancelActiveRequest === resolveCanceledRequest) {
+      if (isCurrent()) {
         cancelActiveRequest = undefined;
-      }
-      if (activeRequestId === id) {
-        activeRequestId = null;
-      }
-      if (id === requestId) {
         isLoading(false);
       }
     }
   };
+
+  tryOnDestroy(() => {
+    disposed = true;
+    abort();
+  });
 
   if (options.immediate ?? true) {
     void execute().catch(() => {
       // Immediate execution has no caller to receive lifecycle callback failures.
     });
   }
-
-  tryOnDestroy(() => {
-    disposed = true;
-    abort();
-  });
 
   return {
     data,

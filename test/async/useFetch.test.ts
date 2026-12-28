@@ -125,45 +125,82 @@ describe('useFetch', () => {
     }
   });
 
-  it('does not overwrite a request started by an abort listener', async () => {
-    const stateRef = { current: undefined as ReturnType<typeof useFetch<string>> | undefined };
-    let reentrantRequest: Promise<string | null> | undefined;
-    const mockFetch = vi.fn((_url: RequestInfo | URL, init?: RequestInit) => {
-      if (mockFetch.mock.calls.length === 1) {
-        init?.signal?.addEventListener(
-          'abort',
-          () => {
-            reentrantRequest = stateRef.current!.execute();
-          },
-          { once: true }
-        );
-        return new Promise<Response>(() => {});
-      }
-      return Promise.resolve(new Response('latest'));
+  it.each(['abort', 'execute'] as const)(
+    'keeps the request started by an abort listener during %s',
+    async (action) => {
+      const stateRef = { current: undefined as ReturnType<typeof useFetch<string>> | undefined };
+      let reentrantRequest: Promise<string | null> | undefined;
+      const mockFetch = vi.fn((_url: RequestInfo | URL, init?: RequestInit) => {
+        if (mockFetch.mock.calls.length === 1) {
+          init?.signal?.addEventListener(
+            'abort',
+            () => {
+              reentrantRequest = stateRef.current!.execute();
+            },
+            { once: true }
+          );
+          return new Promise<Response>(() => {});
+        }
+        return Promise.resolve(new Response('latest'));
+      });
+
+      const root = createRoot(() =>
+        useFetch<string>('https://example.com', {
+          fetch: mockFetch as never,
+          immediate: false
+        })
+      );
+      const state = root.value;
+      stateRef.current = state;
+
+      const firstRequest = state.execute();
+      const replacement = state[action]();
+
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+      expect(state.aborted()).toBe(false);
+      expect(state.isLoading()).toBe(true);
+
+      await Promise.all([firstRequest, replacement, reentrantRequest]);
+      root.dispose();
+
+      expect(state.data()).toBe('latest');
+      expect(state.aborted()).toBe(false);
+      expect(state.isLoading()).toBe(false);
+    }
+  );
+
+  it('leaves the canceled state intact when an abort listener disposes the root', async () => {
+    const mockFetch = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
+      init?.signal?.addEventListener('abort', () => root.dispose(), { once: true });
+      return new Promise<Response>(() => {});
     });
+    const root = createRoot(() => useFetch('/data', { fetch: mockFetch, immediate: false }));
+    const first = root.value.execute();
+    const second = root.value.execute();
 
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(root.value.aborted()).toBe(true);
+    expect(root.value.isLoading()).toBe(false);
+    await Promise.all([first, second]);
+  });
+
+  it('does not send a superseded request after evaluating request options', async () => {
+    const mockFetch = vi.fn(async () => new Response('latest'));
     const root = createRoot(() =>
-      useFetch<string>('https://example.com', {
-        fetch: mockFetch as never,
-        immediate: false
-      })
+      useFetch<string>('/data', { fetch: mockFetch, immediate: false })
     );
-    const state = root.value;
-    stateRef.current = state;
+    let latest: Promise<string | null> | undefined;
+    const first = root.value.execute({
+      get method() {
+        latest = root.value.execute();
+        return 'POST';
+      }
+    });
+    await Promise.all([first, latest]);
 
-    const firstRequest = state.execute();
-    state.abort();
-
-    expect(mockFetch).toHaveBeenCalledTimes(2);
-    expect(state.aborted()).toBe(false);
-    expect(state.isLoading()).toBe(true);
-
-    await reentrantRequest;
-    await firstRequest;
-
-    expect(state.data()).toBe('latest');
-    expect(state.aborted()).toBe(false);
-    expect(state.isLoading()).toBe(false);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(root.value.data()).toBe('latest');
+    root.dispose();
   });
 
   it('respects external abort signals', async () => {

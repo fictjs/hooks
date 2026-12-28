@@ -32,3 +32,6 @@ function useFetch<T = unknown>(
 
 - `options.init.signal` and `execute(init).signal` are merged with the hook's internal
   abort controller, so external aborts and `abort()` both cancel the active request.
+- A new `execute()` cancels the previous request. If an abort listener starts a newer
+  request, only that latest call proceeds. Disposing the root cancels any pending fetch
+  or parse and prevents further requests.
