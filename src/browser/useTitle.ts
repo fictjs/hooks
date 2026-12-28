@@ -23,7 +23,7 @@ export function useTitle(
 ): UseTitleReturn {
   const documentRef = options.document === undefined ? defaultDocument : options.document;
   const initialTitle = documentRef?.title ?? '';
-  const titleSignal = createSignal(documentRef ? initialTitle : toValue(value));
+  const titleSignal = createSignal(initialTitle);
 
   const setTitle = (nextTitle: string) => {
     titleSignal(nextTitle);
